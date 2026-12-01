@@ -1,0 +1,1780 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ClinicOS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="ClinicOS reúne pacientes, agenda, profissionais e prontuário eletrônico em uma plataforma segura para clínicas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap">
+<style>
+/* Layout: a white, quiet page in the spirit of arg.software. Centered small hero over a red heartbeat line; below it a
+   MacBook Neo rises from the fold and opens as you scroll, then glides side to side as the reader moves through widely
+   spaced sections, its screen always showing the part of ClinicOS the section talks about.
+   Deliberately single-theme (white), so colors are set explicitly and color-scheme stays light. */
+:root{
+  --bg:#FFFFFF; --bg-2:#F5F6F8; --ink:#0F1424; --ink-2:#2A3042; --muted:#6B7185; --line:#E6E8EE;
+  --brand:#2443E6; --brand-soft:#EEF1FF; --brand-ink:#1E37C4;
+  --pulse:#E5484D; --pulse-soft:#FDECEC;
+  --ok:#12A57C; --ok-soft:#E3F6EF; --ok-ink:#0B7559;
+  --wait:#D98A0F; --wait-soft:#FFF3DD; --wait-ink:#8A5300;
+  --pill:#141A2E;
+  --f-body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --maxw:1240px;
+  --gutter:max(clamp(16px,4vw,56px),env(safe-area-inset-left,0px));
+  --gutter-r:max(clamp(16px,4vw,56px),env(safe-area-inset-right,0px));
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+h1,h2,h3,h4{margin:0;font-weight:500;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter-r)}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:16px;top:-60px;z-index:100;background:var(--bg);padding:10px 14px;border-radius:10px;box-shadow:0 0 0 1px var(--line);transition:transform 160ms var(--ease-out)}
+.skip:focus{transform:translateY(80px)}
+.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* progress + cursor */
+.progress{position:fixed;left:0;right:0;top:0;height:2px;z-index:70;background:var(--pulse);transform-origin:0 50%;transform:scaleX(0)}
+.cursor{position:fixed;left:0;top:0;z-index:80;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:1.5px solid var(--ink);pointer-events:none;opacity:0;
+  transition:width 220ms var(--ease-out),height 220ms var(--ease-out),margin 220ms var(--ease-out),opacity 200ms ease,background-color 220ms ease}
+.cursor.on{opacity:.35}
+.cursor.hover{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(15,20,36,.06);opacity:.6}
+
+/* buttons: Animated Button (shine + press) and Radial Glow, ported from Vengeance UI */
+.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;font-weight:500;font-size:15px;text-decoration:none;white-space:nowrap;
+  transition:transform 160ms var(--ease-out),background-color 200ms ease,box-shadow 200ms ease,color 200ms ease}
+.btn:active{transform:scale(.97)}
+.btn .i{width:16px;height:16px;transition:transform 200ms var(--ease-out)}
+.btn-dark{background:var(--pill);color:#fff}
+.btn-dark::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 66%);transform:translateX(-120%);animation:shine 6s var(--ease-in-out) 2.5s infinite}
+@keyframes shine{0%,74%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.btn-line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.btn-line::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(110px circle at var(--mx,50%) var(--my,50%),rgba(36,67,230,.12),transparent 70%);opacity:0;transition:opacity 200ms ease}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover .i{transform:translate(2px,-2px)}
+  .btn-dark:hover{background:#000}
+  .btn-line:hover::before{opacity:1}
+}
+.arrow-link{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:15px;color:var(--ink)}
+.arrow-link .i{width:15px;height:15px;transition:transform 200ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.arrow-link:hover .i{transform:translate(2px,-2px)}}
+.lh{position:relative;text-decoration:none}
+.lh::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:100% 50%;transition:transform 320ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.lh:hover::after{transform:scaleX(1);transform-origin:0 50%}}
+
+/* nav (Spotlight Navbar, ported) */
+.nav{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:50;padding-left:var(--gutter);padding-right:var(--gutter-r);pointer-events:none}
+.nav-in{pointer-events:auto;position:relative;max-width:var(--maxw);margin:0 auto;height:56px;display:flex;align-items:center;gap:14px;padding:0 6px 0 16px;border-radius:999px;
+  background:rgba(255,255,255,.78);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;font-weight:600;font-size:18px;letter-spacing:-.02em}
+.logo-mark{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--ink);color:#fff}
+.logo-mark svg{width:18px;height:18px;fill:none;stroke:var(--pulse);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.nav-links{position:relative;display:flex;gap:2px;margin:0 0 0 auto;list-style:none;padding:0}
+.nav-pill{position:absolute;top:0;left:0;height:100%;border-radius:999px;background:var(--bg-2);opacity:0;transition:transform 260ms var(--ease-out),width 260ms var(--ease-out),opacity 200ms ease;pointer-events:none}
+.nav-links a{position:relative;display:block;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px;color:var(--muted);transition:color 200ms ease}
+.nav-links a.cur,.nav-links a:hover{color:var(--ink)}
+.nav .btn{height:44px;padding:0 18px;font-size:14px}
+.menu-btn{display:none;width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;place-items:center}
+.menu-btn span{display:block;width:18px;height:1.5px;background:var(--ink);box-shadow:0 -5px 0 var(--ink),0 5px 0 var(--ink);transition:transform 200ms var(--ease-out)}
+.menu{position:absolute;right:0;top:64px;width:min(320px,calc(100vw - 32px));padding:8px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line),0 24px 48px -24px rgba(15,20,36,.3);
+  transform-origin:calc(100% - 22px) 0;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out);opacity:0;transform:scale(.96) translateY(-4px);pointer-events:none}
+.menu.open{opacity:1;transform:none;pointer-events:auto}
+.menu a{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;text-decoration:none;font-size:16px}
+.menu a:hover{background:var(--bg-2)}
+@media (max-width:900px){.nav-links{display:none}.menu-btn{display:grid}.nav .btn{margin-left:auto}}
+@media (max-width:440px){.nav .btn .t{display:none}.nav .btn{padding:0 14px}}
+
+/* fixed stage: the laptop follows the reader */
+/* sized to the large viewport so it stays put while a phone's address bar slides in and out */
+.stage{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:1;pointer-events:none;overflow:hidden;contain:strict}
+.stage canvas,.stage .css3d{position:absolute;inset:0;width:100%;height:100%}
+.cssbook{position:absolute;left:50%;top:50%;width:1190px;display:none}
+.no3d .cssbook{display:block}
+.cssbook .lid{background:#0B0D12;border-radius:30px 30px 8px 8px;padding:34px 35px 32px;box-shadow:inset 0 0 0 4px #D9DBDE}
+.cssbook .base{height:26px;margin:0 -2px;border-radius:0 0 30px 30px;background:linear-gradient(#E4E6E9,#BFC3C8);position:relative}
+.cssbook .base::before{content:"";position:absolute;left:50%;top:0;width:220px;height:8px;margin-left:-110px;border-radius:0 0 10px 10px;background:#C7CBD0}
+
+/* ---------- device screen: ClinicOS at 1120×700 (the Neo display ratio, 2408×1506) ---------- */
+.screen{width:1120px;height:700px;position:relative;overflow:hidden;background:#fff;border-radius:12px 12px 4px 4px;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  --surface:#FFFFFF;--surface-2:#F5F7FB;--line2:#E4E8F0}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:20;background:linear-gradient(125deg,rgba(255,255,255,.12),transparent 40%)}
+.app{position:absolute;inset:0;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:54px minmax(0,1fr);font-size:13px;line-height:1.35;color:var(--ink);background:var(--surface)}
+.rail{grid-row:1/-1;border-right:1px solid var(--line2);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rail .logo-mark{margin-bottom:12px}
+.rail-btn{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--muted);transition:background-color 400ms ease,color 400ms ease,opacity 400ms ease}
+.rail-btn.on{background:var(--brand-soft);color:var(--brand-ink)}
+.rail-btn.off{opacity:.25}
+.top{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line2)}
+.clinic{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600}
+.av{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:10.5px;font-weight:700;background:var(--brand-soft);color:var(--brand-ink);flex:none}
+.av.round{border-radius:50%}
+.av.lg{width:44px;height:44px;border-radius:13px;font-size:14px}
+.search{flex:1;max-width:340px;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:10px;background:var(--surface-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line2)}
+.search kbd{margin-left:auto;font-family:var(--f-mono);font-size:10.5px;padding:2px 6px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line2)}
+.role{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--ok-soft);color:var(--ok-ink)}
+.body{position:relative;min-width:0}
+.scr{position:absolute;inset:0;padding:18px 20px;opacity:0;visibility:hidden;transform:scale(1.015);filter:blur(6px);
+  transition:opacity 600ms var(--ease-out),transform 700ms var(--ease-out),filter 600ms var(--ease-out),visibility 0s 700ms}
+.scr.on{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity 600ms var(--ease-out),transform 700ms var(--ease-out),filter 600ms var(--ease-out),visibility 0s}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sh h4{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.sh .sub{color:var(--muted)}
+.sh .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.seg{display:flex;padding:3px;border-radius:9px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line2);font-size:12px}
+.seg span{padding:4px 10px;border-radius:7px;color:var(--muted)}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,20,36,.08)}
+.new{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9px;background:var(--brand);color:#fff;font-weight:600;font-size:12.5px}
+.new .i{width:15px;height:15px}
+.box{border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2);background:#fff;padding:14px}
+.box h5{margin:0 0 10px;font-size:10.5px;font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--line2);color:var(--muted);transition:background-color 500ms ease,color 500ms ease;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.chip.wait{background:var(--wait-soft);color:var(--wait-ink)}
+.chip.now{background:var(--brand-soft);color:var(--brand-ink)}
+.chip.plan{background:var(--surface-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line2)}
+.tag{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line2)}
+.tag.warn{background:var(--pulse-soft);color:#B4262C;box-shadow:none}
+.lrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:var(--surface-2);min-width:0;transition:background-color 500ms ease,box-shadow 500ms ease}
+.lrow b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.lrow small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .g{flex:1;min-width:0}
+.lrow .t{font-family:var(--f-mono);color:var(--muted);font-size:11.5px;width:40px;flex:none}
+.lrow.hl{background:var(--brand-soft);box-shadow:inset 0 0 0 1.5px var(--brand)}
+.ag{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;height:calc(100% - 46px)}
+.sched{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));min-height:0}
+.sched-h{padding:0 8px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line2);min-width:0}
+.sched-h b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched-h small{display:block;color:var(--muted);font-size:11px}
+.times{position:relative}
+.times span{position:absolute;left:0;font-family:var(--f-mono);font-size:10.5px;color:var(--muted);transform:translateY(-50%)}
+.times .now-t{color:var(--pulse);font-weight:600}
+.col{position:relative;height:500px;border-left:1px solid var(--line2);background-image:repeating-linear-gradient(to bottom,var(--line2) 0 1px,transparent 1px 62.5px)}
+.blk{position:absolute;left:5px;right:5px;border-radius:9px;padding:7px 9px;overflow:hidden;background:var(--surface-2);box-shadow:inset 3px 0 0 var(--line2);display:flex;flex-direction:column;gap:2px;
+  transition:background-color 500ms ease,box-shadow 500ms ease,opacity 500ms var(--ease-out),transform 600ms var(--ease-out)}
+.blk b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .chip{margin-top:auto;align-self:flex-start}
+.blk[data-s="now"]{background:var(--brand-soft);box-shadow:inset 3px 0 0 var(--brand)}
+.blk[data-s="now"] .chip{background:var(--brand);color:#fff}
+.blk[data-s="ok"]{background:var(--ok-soft);box-shadow:inset 3px 0 0 var(--ok)}
+.blk[data-s="ok"] .chip{background:var(--ok);color:#fff}
+.blk[data-s="wait"]{background:var(--wait-soft);box-shadow:inset 3px 0 0 var(--wait)}
+.blk[data-s="wait"] .chip{background:var(--wait);color:#fff}
+.blk[data-s="done"] b{color:var(--muted)}
+.blk.ghost{opacity:0;transform:scale(.94)}
+.slot{position:absolute;left:5px;right:5px;border-radius:9px;border:1.5px dashed var(--line2);display:grid;place-items:center;color:var(--muted);font-size:11px;transition:opacity 300ms ease}
+.nowl{position:absolute;left:0;right:0;border-top:2px solid var(--pulse);z-index:2}
+.nowl::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--pulse)}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bk{display:grid;grid-template-columns:240px minmax(0,1fr) 270px;gap:16px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.days span,.slots span{display:grid;place-items:center;border-radius:11px;background:var(--surface-2);padding:10px 4px;font-size:12.5px;text-align:center;line-height:1.2;transition:background-color 300ms ease,color 300ms ease}
+.days small{display:block;color:var(--muted);font-size:10.5px}
+.days .sel,.slots .sel{background:var(--brand);color:#fff}
+.days .sel small{color:rgba(255,255,255,.8)}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slots span{font-family:var(--f-mono);height:44px}
+.slots .busy{color:var(--muted);text-decoration:line-through;background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:12.5px}
+.kv span{color:var(--muted)}
+.kv b{text-align:right;font-weight:600}
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:11px;background:var(--brand);color:#fff;font-weight:600;margin-top:14px;transition:background-color 400ms ease}
+.bigbtn.done{background:var(--ok)}
+.tbl{display:flex;flex-direction:column;gap:6px}
+.tbl .lrow{padding:12px 14px}
+.act{font-size:11.5px;font-weight:600;color:var(--brand-ink);padding:5px 10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line2);white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{padding:12px 14px;border-radius:12px;background:var(--surface-2)}
+.stat small{display:block;color:var(--muted);font-size:11px}
+.stat b{font-size:24px;font-weight:600;letter-spacing:-.02em}
+.pf{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.pfh{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.pfh b{display:block;font-size:18px;font-weight:600}
+.pfh small{color:var(--muted)}
+.vit{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.vit div{padding:12px;border-radius:12px;background:var(--surface-2)}
+.vit small{display:block;color:var(--muted);font-size:11px}
+.vit b{font-family:var(--f-mono);font-size:17px}
+.vit em{font-style:normal;font-size:11px;color:var(--muted)}
+.rg{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;height:100%}
+.tl{position:relative;display:flex;flex-direction:column;gap:12px;padding-left:16px}
+.tl::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:2px;background:var(--line2)}
+.tl div{position:relative}
+.tl div::before{content:"";position:absolute;left:-16px;top:5px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--line2)}
+.tl div.on::before{box-shadow:inset 0 0 0 2px var(--brand);background:var(--brand-soft)}
+.tl b{display:block;font-size:12.5px}
+.tl small{color:var(--muted);font-size:11px}
+.editor{min-height:170px;font-size:14px;line-height:1.65}
+.editor .ph{color:var(--muted)}
+.caret{display:inline-block;width:1.5px;height:16px;background:var(--brand);vertical-align:-3px;margin-left:1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.saved{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ok-ink);opacity:0;transform:translateY(4px);transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out)}
+.saved.on{opacity:1;transform:none}
+.saved .i{width:13px;height:13px}
+.pr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+.seeing{display:flex;flex-direction:column;gap:7px}
+.seeing .lrow .i{color:var(--brand-ink)}
+.seeing .lrow{transition:opacity 260ms var(--ease-out),transform 260ms var(--ease-out),filter 260ms var(--ease-out)}
+.seeing.swap .lrow{opacity:0;transform:translateY(6px);filter:blur(2px)}
+.mfa-s{display:grid;place-items:center;padding:0;background:radial-gradient(60% 70% at 50% 40%,var(--brand-soft),transparent 70%),var(--surface-2)}
+.mcard{width:380px;padding:26px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2),0 30px 60px -30px rgba(15,20,36,.35);text-align:center}
+.mcard .ico{width:48px;height:48px;margin:0 auto 12px;border-radius:14px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-ink);transition:background-color 300ms ease,color 300ms ease}
+.mcard h6{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.mcard p{color:var(--muted);margin:6px 0 18px;font-size:12.5px}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.otp span{height:48px;border-radius:11px;display:grid;place-items:center;font-family:var(--f-mono);font-size:20px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line2);background:var(--surface-2);transition:box-shadow 200ms ease}
+.otp span.f{box-shadow:inset 0 0 0 1.5px var(--brand)}
+.mcard.ok .ico{background:var(--ok);color:#fff}
+.mcard.ok .otp span{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.mfoot{display:flex;justify-content:center;gap:8px;margin-top:16px;font-size:11.5px;color:var(--muted)}
+.rm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rmc{padding:16px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;min-height:150px;position:relative}
+.rmc .icn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#fff;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line2)}
+.rmc b{font-size:14px}
+.rmc small{color:var(--muted);font-size:12px}
+.rmc .chip{position:absolute;top:14px;right:14px}
+.bubble{max-width:330px;padding:12px 14px;border-radius:16px 16px 16px 4px;background:var(--ok-soft);color:var(--ink);font-size:12.5px;line-height:1.5}
+.dm h4{font-size:30px;font-weight:600;letter-spacing:-.03em;margin:4px 0 6px}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--wait-soft);color:var(--wait-ink);font-weight:600;font-size:12.5px;margin-bottom:18px}
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.qs div{padding:18px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px;min-height:140px}
+.qs .icn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-ink)}
+.qs b{font-size:14px}
+.qs small{color:var(--muted);font-size:12px}
+.toasts{position:absolute;right:20px;bottom:20px;width:300px;height:70px;z-index:10;list-style:none;margin:0;padding:0}
+.toast{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2),0 18px 36px -16px rgba(15,20,36,.3);
+  transform-origin:50% 100%;transition:transform 400ms ease,opacity 400ms ease}
+.toast[data-m="0"]{opacity:0;transform:translateY(110%)}
+.toast .ti{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;flex:none;margin-top:1px}
+.toast .ti .i{width:13px;height:13px;stroke-width:2.6}
+.toast b{display:block;font-size:12.5px}
+.toast small{display:block;font-size:11.5px;color:var(--muted)}
+
+/* ---------- content ---------- */
+main{position:relative;z-index:2}
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:120px 0 calc(25svh + 40px)}
+.h1{font-family:var(--f-display);font-optical-sizing:auto;font-size:clamp(50px,8.4vw,136px);line-height:.92;letter-spacing:-.045em;font-weight:720}
+.h1 .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.h1 .ln>span{display:inline-block}
+.grad{background:linear-gradient(90deg,var(--pulse) 0%,#B83AA0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad.g2{background:linear-gradient(90deg,#B83AA0 0%,var(--brand) 100%);-webkit-background-clip:text;background-clip:text}
+.rot{display:inline-grid;vertical-align:bottom;text-align:left;justify-items:start}
+.rot>span{grid-area:1/1;transition:opacity 520ms var(--ease-out),transform 620ms var(--ease-out),filter 520ms var(--ease-out);opacity:0;transform:translateY(45%);filter:blur(8px)}
+.rot>span.on{opacity:1;transform:none;filter:none}
+.rot>span.off{opacity:0;transform:translateY(-45%);filter:blur(8px)}
+.hero .sub{margin:28px auto 0;max-width:54ch;color:var(--muted);font-size:clamp(16px,1.4vw,19px)}
+.badge{display:inline-flex;align-items:center;gap:9px;margin-bottom:26px;padding:6px 14px 6px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink-2);background:#fff}
+.beat{position:relative;width:7px;height:7px;border-radius:50%;background:var(--pulse)}
+.beat::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--pulse);animation:beat 1.4s var(--ease-out) infinite}
+@keyframes beat{0%{transform:scale(1);opacity:.6}70%,100%{transform:scale(3.2);opacity:0}}
+.hero-bar{position:absolute;left:0;right:0;bottom:25svh;padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;font-size:14.5px;color:var(--ink-2)}
+.hero-bar>:first-child{justify-self:start}
+.hero-bar>:last-child{justify-self:end}
+.ecg{position:absolute;left:0;width:100%;height:160px;top:calc(50% - 150px);pointer-events:none;overflow:visible;z-index:-1}
+.ecg .base{fill:none;stroke:rgba(229,72,77,.22);stroke-width:1.4}
+.ecg .comet{fill:none;stroke:var(--pulse);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:55 945;animation:comet 5s linear infinite}
+@keyframes comet{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
+
+.scene{position:relative;min-height:130vh;display:flex;align-items:center}
+.scene .wrap{width:100%}
+.copy{width:min(440px,38%);display:flex;flex-direction:column;gap:20px}
+.scene[data-side="right"] .copy{margin-left:auto}
+.h2{font-size:clamp(28px,2.7vw,40px);line-height:1.12;letter-spacing:-.03em;font-weight:500}
+.body-t{color:var(--muted);font-size:15.5px;max-width:46ch}
+.num{font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills span{padding:7px 14px;border-radius:999px;background:var(--pill);color:#fff;font-size:12.5px}
+.princ{display:flex;flex-direction:column;gap:22px;margin-top:8px}
+.princ h3{font-size:16px;font-weight:500;display:inline-block;padding-bottom:6px;position:relative}
+.princ h3::after{content:"";position:absolute;left:0;bottom:0;width:22px;height:2px;background:var(--pulse);border-radius:2px}
+.princ p{color:var(--muted);font-size:14.5px;margin-top:6px}
+.reveal{min-height:190vh;align-items:flex-end;padding-bottom:6vh}
+.reveal .cap{width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;position:sticky;bottom:5vh}
+.reveal .cap p{color:var(--muted);font-size:15px}
+.finish{display:flex;gap:10px;align-items:center;padding:6px;border-radius:999px;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:blur(8px)}
+.finish button{width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 1px rgba(15,20,36,.14);position:relative;transition:transform 160ms var(--ease-out)}
+.finish button:active{transform:scale(.92)}
+.finish button[aria-pressed="true"]::after{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 1.5px var(--ink)}
+.finish small{padding:0 8px 0 4px;font-size:13px;color:var(--ink-2);min-width:64px}
+.marquee{position:relative;padding-block:34px;border-block:1px solid var(--line);overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mq-track{display:flex;width:max-content;animation:mq 50s linear infinite}
+.mq-list{display:flex;align-items:center;gap:28px;padding-right:28px;list-style:none;margin:0;padding-left:0}
+.mq-list li{display:flex;align-items:center;gap:28px;font-size:clamp(24px,2.6vw,36px);letter-spacing:-.03em;white-space:nowrap;color:var(--ink)}
+.mq-list li::after{content:"";width:7px;height:7px;border-radius:2px;background:var(--ink)}
+@keyframes mq{to{transform:translateX(-50%)}}
+.gap{height:40vh}
+
+/* role tabs (clip-path, duplicated list) */
+.tabs{position:relative;display:inline-flex;max-width:100%}
+.tablist{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--bg-2)}
+.tablist button{height:38px;padding:0 16px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-size:14px;color:var(--muted);white-space:nowrap;transition:transform 160ms var(--ease-out)}
+.tablist button:active{transform:scale(.97)}
+.tablist.active-copy{position:absolute;inset:0;pointer-events:none;background:var(--pill);transition:clip-path 340ms var(--ease-out)}
+.tablist.active-copy button{color:#fff}
+
+.feat{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:20px}
+.feat h3{font-size:16px;font-weight:500}
+.feat p{color:var(--muted);font-size:14.5px;margin-top:4px}
+/* Glow Border Card (ported) */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.glow{position:relative;border-radius:20px;background:#fff;padding:16px;box-shadow:0 1px 2px rgba(15,20,36,.05),0 18px 40px -24px rgba(15,20,36,.25)}
+.glow::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--ang),transparent 0 55%,var(--pulse) 70%,var(--brand) 84%,transparent 95%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:spin 4s linear infinite}
+@keyframes spin{to{--ang:360deg}}
+.hold{position:relative;width:100%;height:52px;border:0;border-radius:14px;cursor:pointer;background:var(--bg-2);color:var(--ink);font-weight:500;overflow:hidden;
+  transition:transform 160ms var(--ease-out);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.hold:active{transform:scale(.98)}
+.hold .lbl{position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
+.hold .fill{position:absolute;inset:0;background:var(--pill);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;clip-path:inset(0 100% 0 0);transition:clip-path 200ms var(--ease-out)}
+.hold.holding .fill{clip-path:inset(0 0 0 0);transition:clip-path 1600ms linear}
+.hold.done .fill{clip-path:inset(0 0 0 0);transition:none}
+.hold-note{font-size:13px;color:var(--muted);margin-top:10px}
+.stages{display:flex;flex-direction:column}
+.st{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;padding:12px 0;position:relative}
+.st::before{content:"";position:absolute;left:10px;top:34px;bottom:-12px;width:1.5px;background:var(--line)}
+.st:last-child::before{display:none}
+.st .k{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);background:#fff;position:relative;margin-top:2px}
+.st.done .k{background:var(--ink);box-shadow:none}
+.st.done .k::after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
+.st.next .k{box-shadow:inset 0 0 0 1.5px var(--pulse)}
+.st.next .k::before{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 1.5px var(--pulse);opacity:.35;animation:beat 2s var(--ease-out) infinite}
+.st b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:500}
+.st p{color:var(--muted);font-size:14.5px}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.pill.dark{background:var(--pill);color:#fff;box-shadow:none}
+.planned{display:flex;flex-wrap:wrap;gap:8px}
+.planned span{padding:7px 13px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;background:#fff}
+.fine{font-size:13px;color:var(--muted)}
+.form{display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13.5px}
+.field input{height:48px;padding:0 14px;border-radius:12px;border:0;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;transition:box-shadow 160ms ease}
+.field input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.field input[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--pulse)}
+.err{font-size:12.5px;color:#C8282E}
+.err:empty{display:none}
+.btn .swapc{display:inline-flex;align-items:center;gap:10px;transition:opacity 200ms ease,filter 200ms ease}
+.btn.sent{background:var(--ok)}
+.form-note{font-size:12.5px;color:var(--muted);text-align:center}
+
+footer{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:28px;overflow:hidden}
+.word{font-weight:600;letter-spacing:-.06em;line-height:.82;font-size:clamp(76px,20vw,320px);display:flex;justify-content:center;margin:0 0 20px;user-select:none;color:var(--ink)}
+.word span{display:inline-block}
+.foot{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+.foot nav{display:flex;flex-wrap:wrap;gap:18px}
+.foot nav a{color:var(--ink)}
+.gw{display:inline-block}
+
+/* ---------- live scenes: the laptop fills the view and its screen becomes usable ---------- */
+/* the page is click-through except its own content, so the laptop screen underneath can be used */
+main,#produto{pointer-events:none}
+.hero,.marquee,.scene:not(.live){pointer-events:auto}
+.scene.live{pointer-events:none;min-height:250vh;align-items:flex-end;padding-bottom:6vh}
+.sr-desk{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.live-host{display:none;pointer-events:auto;--surface:#FFFFFF;--surface-2:#F5F7FB;--line2:#E4E8F0}
+.scr.live{padding:0}
+.live-panel{position:absolute;inset:0;padding:18px 20px}
+.live-ph{display:none;place-items:center;height:100%;color:var(--muted);font-size:15px}
+.scr.live.empty .live-ph{display:grid}
+.hint{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.hint i{width:6px;height:6px;border-radius:50%;background:var(--pulse);animation:beat 1.4s var(--ease-out) infinite}
+
+/* Folder Preview (Vengeance UI, ported to CSS + a few lines of JS) */
+.folders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin-top:4px}
+.fd{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:88px 0 8px;border:0;background:none;cursor:pointer;color:var(--ink);font:inherit;border-radius:16px;transition:background-color 200ms ease}
+.fd:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.fd-box{position:relative;width:124px;aspect-ratio:20/16;perspective:700px;--back:#1C35C9;--cover:#3D5BF2}
+.fd-box>svg{position:absolute;inset:0;width:100%;height:100%;fill:currentColor}
+.fd-back{color:var(--back)}
+.fd-paper{position:absolute;left:4px;right:4px;bottom:3px;height:74%;background:#fff;border-radius:7px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.fd-cover{position:absolute;inset:0;color:var(--cover);transform-origin:50% 100%;transition:transform 200ms var(--ease-out)}
+.fd-cover>svg{position:absolute;inset:0;width:100%;height:100%;fill:currentColor}
+.fd-cover .i{position:absolute;left:50%;top:58%;width:28px;height:28px;margin:-14px 0 0 -14px;color:#fff;fill:none;stroke-width:2}
+.fd.open .fd-cover{transform:rotateX(-34deg);transition-duration:320ms}
+.fd-label{font-weight:600;font-size:14px;margin-top:4px}
+.fd-sub{font-size:11.5px;color:var(--muted)}
+.fd-items{position:absolute;left:50%;top:138px;width:0;height:0;z-index:3;pointer-events:none}
+.fd-items>*{position:absolute;left:0;top:0;translate:-50% -50%;opacity:0;transform:scale(.7);
+  transition:transform 600ms cubic-bezier(.2,1,.3,1) var(--d,0ms),opacity 300ms ease var(--d,0ms)}
+.fd:not(.open) .fd-items>*{transition-duration:180ms,160ms;transition-delay:0ms}
+.av-i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--c,#2443E6);box-shadow:0 0 0 2px #fff,0 6px 14px -6px rgba(15,20,36,.45)}
+.doc-i{width:58px;height:72px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px rgba(15,20,36,.08),0 10px 20px -10px rgba(15,20,36,.45);padding:8px 7px;display:flex;flex-direction:column;gap:4px;text-align:left}
+.doc-i b{font-size:7.5px;line-height:1.2;color:var(--ink)}
+.doc-i span{display:block;height:3px;border-radius:2px;background:#E4E8F0}
+.doc-i span:nth-of-type(2){width:70%}
+.file-i{width:44px;height:52px;border-radius:7px;background:#fff;box-shadow:0 0 0 1px rgba(15,20,36,.08),0 8px 16px -8px rgba(15,20,36,.4);display:grid;place-items:end center;padding-bottom:6px;font-family:var(--f-mono);font-size:6.5px;color:var(--muted)}
+.file-i::before{content:"";position:absolute;left:8px;right:8px;top:9px;height:14px;border-radius:3px;background:var(--c,#12A57C);opacity:.85}
+/* arc: avatars fan out above (devi/rudras) */
+.fd.open[data-k="arc"] .fd-items>*,.fd.open[data-k="spread"] .fd-items>*{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r,0deg)) scale(1)}
+/* fan: documents fan from a far-left hinge (shakti) */
+.fd[data-k="fan"] .fd-items>*{transform-origin:-160% 50%;transform:translateY(-34px) rotate(0deg) scale(.8)}
+.fd.open[data-k="fan"] .fd-items>*{opacity:1;transform:translateY(-34px) rotate(var(--r)) scale(1)}
+.fd.open[data-k="fan"]{transform:translateY(8px)}
+.fd[data-k="fan"]{transition:transform 400ms cubic-bezier(.2,1,.3,1)}
+/* float: files rise out of an open folder, on a loop (kubera) */
+.fd.open[data-k="float"] .fd-items>*{animation:floatUp 1.5s linear var(--d) infinite}
+@keyframes floatUp{0%{opacity:1;transform:translate(0,-10px) rotate(0) scale(1)}100%{opacity:0;transform:translate(var(--x),-150px) rotate(var(--r)) scale(1)}}
+/* bubble: a magnifier preview above the folder (nandi) */
+.fd-bubble{position:absolute;left:50%;top:-4px;translate:-50% 0;display:grid;grid-template-columns:repeat(3,auto);gap:6px 10px;padding:10px 12px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(15,20,36,.06),0 18px 36px -16px rgba(15,20,36,.4);
+  opacity:0;transform:translateY(10px) scale(.85);transform-origin:50% 100%;transition:opacity 160ms ease,transform 180ms var(--ease-out);z-index:4;pointer-events:none}
+.fd.open .fd-bubble{opacity:1;transform:none;transition-duration:280ms}
+.fd-bubble span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:8px;color:var(--muted)}
+.fd-bubble i{width:22px;height:24px;border-radius:5px;background:var(--wait-soft);box-shadow:inset 0 4px 0 var(--wait);display:grid;place-items:center;font-style:normal;font-size:8px;font-weight:700;color:var(--wait-ink)}
+/* locked: another clinic's folder never opens */
+.fd[data-k="locked"] .fd-box{--back:#8E95A6;--cover:#B4BAC6}
+.fd.open[data-k="locked"] .fd-cover{transform:none}
+.fd.open[data-k="locked"] .fd-cover .i{animation:shake 420ms var(--ease-out)}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.fd-tip{position:absolute;left:50%;top:26px;translate:-50% 0;white-space:nowrap;padding:7px 11px;border-radius:10px;background:var(--pill);color:#fff;font-size:11.5px;display:flex;align-items:center;gap:6px;
+  opacity:0;transform:translateY(6px) scale(.96);transition:opacity 160ms ease,transform 180ms var(--ease-out);pointer-events:none}
+.fd-tip .i{width:13px;height:13px;color:#FF8A8D}
+.fd.open .fd-tip{opacity:1;transform:none;transition-duration:240ms}
+@media (hover:hover) and (pointer:fine){.fd:hover{background:rgba(15,20,36,.025)}}
+
+/* bento: "um dia na Clínica Aurora" (Agent Bento Grid, ported and re-themed) */
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bc{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.04);min-width:0;height:268px}
+.bc.span2{grid-column:span 2}
+.bc h6{margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em}
+.bc>p{font-size:11px;color:var(--muted);line-height:1.4}
+.bc-vis{position:relative;flex:1;margin-top:6px;border-radius:13px;overflow:hidden;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line2);min-height:0}
+.dots{background-image:radial-gradient(circle,#D6DBE6 .9px,transparent 1px);background-size:14px 14px}
+.flow{position:absolute;inset:0;width:100%;height:100%}
+.flow .nd{transition:opacity 300ms ease}
+.flow .nd.dim{opacity:.42}
+.flow text{font-family:var(--f-mono);font-size:6.4px;font-weight:700;fill:#fff;letter-spacing:.04em}
+.flow .base{fill:none;stroke:#D9DEE8;stroke-width:1}
+.flow .run{fill:none;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;stroke-linecap:round}
+.flow .glow{stroke-width:4;opacity:.2}
+.router-ring{transform-box:fill-box;transform-origin:center;animation:spin360 4s linear infinite}
+@keyframes spin360{to{transform:rotate(360deg)}}
+.flow-cap{position:absolute;left:10px;right:10px;bottom:8px;font-size:10.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;transition:opacity 200ms ease}
+.flow-cap b{font-family:var(--f-mono);font-size:9px;color:var(--muted);font-weight:500}
+.hatch{color:#E3E7EF;background-image:repeating-linear-gradient(45deg,transparent 0 6px,currentColor 6px 7px)}
+.stat2{display:flex;gap:10px;padding:10px 10px 0 4px}
+.st2{position:relative;flex:1;height:64px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line2)}
+.st2-in{position:absolute;inset:0;border-radius:12px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2);padding:9px 10px;display:flex;flex-direction:column;justify-content:center;gap:3px;
+  transition:transform 420ms cubic-bezier(.3,1.4,.5,1)}
+.st2.on .st2-in{transform:translate(6px,-6px)}
+.st2 small{font-family:var(--f-mono);font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.st2 b{font-family:var(--f-mono);font-size:17px;font-weight:700;letter-spacing:-.02em}
+.bars{display:flex;align-items:flex-end;gap:7px;height:88px;padding:10px 6px 0}
+.bar{position:relative;flex:1;height:100%;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2);overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;height:100%;border-radius:9px 9px 0 0;background:var(--brand);transform-origin:50% 100%;transform:scaleY(var(--h));transition:transform 700ms cubic-bezier(.2,1,.3,1) var(--d,0ms);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -6px 10px rgba(0,0,0,.08)}
+.bar.soft i{background:#B9C6FF}
+.bars.pre .bar i{transform:scaleY(0)}
+.bar em{position:absolute;left:50%;top:6px;translate:-50% 0;font-style:normal;font-family:var(--f-mono);font-size:9px;font-weight:700;color:#fff;opacity:0;transition:opacity 160ms ease}
+@media (hover:hover) and (pointer:fine){.bar:hover em{opacity:1}}
+.blabels{display:flex;gap:7px;padding:4px 6px 0}
+.blabels span{flex:1;text-align:center;font-family:var(--f-mono);font-size:8px;color:var(--muted)}
+.feed{position:absolute;inset:0;display:grid;place-items:center}
+.fi{position:absolute;left:8px;right:8px;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);
+  transition:transform 520ms cubic-bezier(.3,1.25,.5,1),opacity 250ms ease}
+.fi .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 6px rgba(0,0,0,.12)}
+.fi .ic .i{width:14px;height:14px;stroke-width:2.4}
+.fi b{font-family:var(--f-mono);font-size:10px}
+.fi .tg{font-family:var(--f-mono);font-size:7px;text-transform:uppercase;letter-spacing:.06em;padding:2px 5px;border-radius:5px;margin-left:5px}
+.fi p{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fi .tm{font-family:var(--f-mono);font-size:9px;color:var(--muted);margin-left:auto;flex:none}
+.fi .g{min-width:0;flex:1}
+.spin{animation:spin360 1s linear infinite}
+.pdots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:4px}
+.pdots i{height:3px;width:4px;border-radius:2px;background:var(--ink);opacity:.2;transition:width 400ms var(--ease-out),opacity 400ms ease}
+.pdots i.on{width:14px;opacity:.7}
+.kb{display:flex;gap:14px;height:100%;padding:12px 14px}
+.kb-l{flex:1;display:flex;flex-direction:column;gap:11px;min-width:0}
+.kb-l small,.kb-r small{font-family:var(--f-mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ns{display:flex;align-items:center;gap:10px}
+.ns .ib{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:#fff;color:#A1A6B3;box-shadow:0 0 0 1px rgba(0,0,0,.07);transition:background-color 400ms ease,color 400ms ease,transform 400ms var(--ease-out);flex:none}
+.ns .ib .i{width:15px;height:15px}
+.ns.on .ib{background:var(--c);color:#fff;transform:scale(1.05)}
+.ns .nm{font-family:var(--f-mono);font-size:10px;width:96px;color:var(--muted);transition:color 300ms ease}
+.ns.on .nm{color:var(--ink);font-weight:600}
+.ns .tr{flex:1;height:6px;border-radius:3px;background:#E9ECF2;overflow:hidden;position:relative}
+.ns .tr i{position:absolute;inset:0;border-radius:3px;background:var(--c);transform-origin:0 50%;transform:scaleX(var(--f));opacity:.3;transition:opacity 400ms ease}
+.ns.on .tr i{opacity:1}
+.ns.on .tr i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:scan 1.5s linear infinite}
+@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.ns .ct{font-family:var(--f-mono);font-size:9.5px;width:30px;text-align:right;color:var(--muted)}
+.kb-r{width:196px;flex:none;display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--line2);padding-left:14px}
+.lg{border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);padding:7px 9px;transition:opacity 400ms ease,transform 400ms var(--ease-out)}
+.lg .top2{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.lg .bd{font-family:var(--f-mono);font-size:7px;font-weight:600;text-transform:uppercase;padding:2px 6px;border-radius:5px;color:#fff;background:var(--c)}
+.lg .tm{font-family:var(--f-mono);font-size:7.5px;color:var(--muted);margin-left:auto}
+.lg p{font-family:var(--f-mono);font-size:8.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.tl2{border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);padding:9px;display:flex;flex-direction:column;gap:8px;transition:box-shadow 200ms ease}
+@media (hover:hover) and (pointer:fine){.tl2:hover{box-shadow:inset 0 0 0 1px #C9D0DE,0 6px 14px -8px rgba(15,20,36,.3)}}
+.tl2 .row2{display:flex;justify-content:space-between;align-items:flex-start}
+.tl2 .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;background:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 6px rgba(0,0,0,.12)}
+.tl2 .ic .i{width:14px;height:14px}
+.tl2 b{font-family:var(--f-mono);font-size:13px;line-height:1}
+.tl2 small{display:block;font-family:var(--f-mono);font-size:6.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;text-align:right}
+.tl2 .nm{font-family:var(--f-mono);font-size:9.5px;font-weight:500}
+.tl2 .tr{height:5px;border-radius:3px;background:#E9ECF2;overflow:hidden}
+.tl2 .tr i{display:block;height:100%;border-radius:3px;background:var(--c);transform-origin:0 50%;transform:scaleX(var(--f));transition:transform 800ms cubic-bezier(.2,1,.3,1) var(--d,0ms)}
+.tools.pre .tr i{transform:scaleX(0)}
+
+/* load choreography: lead = headline lines, support = sub + bar, decoration = badge + ECG */
+@keyframes rise{from{transform:translateY(105%)}to{transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes draw{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
+.js .h1 .ln>span{animation:rise 1s var(--ease-out) both}
+.js .h1 .ln:nth-child(2)>span{animation-delay:90ms}
+.js .h1 .ln:nth-child(3)>span{animation-delay:170ms}
+.js .hero .badge{animation:fade 700ms ease both}
+.js .hero .sub{animation:fadeUp 800ms var(--ease-out) 320ms both}
+.js .hero-bar{animation:fade 900ms ease 520ms both}
+.js .ecg .base{stroke-dasharray:1000;animation:draw 2.2s var(--ease-in-out) 200ms both}
+
+@media (max-width:900px){
+  .scene{min-height:auto;display:block;padding:62svh 0 18svh}
+  .copy{width:100%;padding:22px;border-radius:22px;background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 1px var(--line),0 20px 40px -30px rgba(15,20,36,.3);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%)}
+  .scene[data-side="right"] .copy{margin-left:0}
+  .reveal{min-height:auto;padding:120svh 0 10svh}
+  .reveal .cap{background:none}
+  .hero{padding-bottom:30svh}
+  .hero-bar{grid-template-columns:1fr;justify-items:center;text-align:center;bottom:22svh;gap:10px}
+  .hero-bar>:first-child,.hero-bar>:last-child{justify-self:center}
+  .gap{height:10vh}
+  .scene.live{min-height:auto;padding:62svh 0 14svh}
+  .sr-desk{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal}
+  .live-copy{display:flex;flex-direction:column;gap:14px;margin-bottom:18px;padding:22px;border-radius:22px;background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  .live-host{display:block;position:relative;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+  .live-host .live-panel{position:relative;inset:auto;padding:16px}
+  .live-host .folders{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+  .live-host .fd-items{scale:.72}
+  .live-host .fd-tip{white-space:normal;width:150px;text-align:center}
+  .live-host .bento{grid-template-columns:minmax(0,1fr)}
+  .live-host .bc.span2{grid-column:auto}
+  .live-host .kb-r{display:none}
+  .live-host .sh .r{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .js .h1 .ln>span,.js .hero .badge,.js .hero .sub,.js .hero-bar,.js .ecg .base{animation:none}
+  .ecg .comet,.beat::after,.st.next .k::before,.caret,.btn-dark::after,.glow::before,.mq-track{animation:none}
+  .rot>span{transform:none!important;filter:none!important}
+  .scr,.scr.on{transform:none;filter:none}
+  .cursor{display:none}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 19v-1a4 4 0 0 0-3-3.87M15.5 3.13a3.5 3.5 0 0 1 0 6.75"/></symbol>
+  <symbol id="i-steth" viewBox="0 0 24 24"><path d="M6 3v6a6 6 0 0 0 12 0V3M12 15v2a4 4 0 0 0 8 0v-1"/><circle cx="20" cy="14" r="2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-ne" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.6 1.6.7-1.6.7L19 21l-.7-1.6-1.6-.7 1.6-.7z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-notch" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M14 3h5v18h-5M4 21h10V3H4zM10 12h.01"/></symbol>
+</svg>
+
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="nav">
+  <nav class="nav-in" id="navIn" aria-label="Principal">
+    <a class="logo" href="#topo" aria-label="ClinicOS, início"><span class="logo-mark"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 3 10 2-5h7"/></svg></span>ClinicOS</a>
+    <ul class="nav-links" id="navLinks">
+      <li class="nav-pill" id="navPill" aria-hidden="true"></li>
+      <li><a href="#produto" data-for="produto">Produto</a></li>
+      <li><a href="#equipe" data-for="equipe">Equipe</a></li>
+      <li><a href="#seguranca" data-for="seguranca">Segurança</a></li>
+      <li><a href="#roadmap" data-for="roadmap">Roadmap</a></li>
+    </ul>
+    <a class="btn btn-line mag" href="#demo"><span class="t">Pedir acesso à demo</span><svg class="i"><use href="#i-ne"/></svg></a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span></button>
+    <div class="menu" id="menu" role="menu">
+      <a role="menuitem" href="#produto">Produto <svg class="i"><use href="#i-ne"/></svg></a>
+      <a role="menuitem" href="#equipe">Equipe <svg class="i"><use href="#i-ne"/></svg></a>
+      <a role="menuitem" href="#seguranca">Segurança <svg class="i"><use href="#i-ne"/></svg></a>
+      <a role="menuitem" href="#roadmap">Roadmap <svg class="i"><use href="#i-ne"/></svg></a>
+      <a role="menuitem" href="#demo">Demonstração <svg class="i"><use href="#i-ne"/></svg></a>
+    </div>
+  </nav>
+</header>
+
+<div class="stage" id="stage" aria-hidden="true">
+  <canvas id="gl"></canvas>
+  <div class="css3d" id="css3d"></div>
+  <div class="cssbook" id="cssbook"><div class="lid"><div id="screenHost"></div></div><div class="base"></div></div>
+</div>
+
+<!-- the laptop screen: one ClinicOS app whose body follows the section in view (all people and data fictitious) -->
+<div id="screenSrc" hidden>
+<div class="screen" id="screen">
+  <div class="app">
+    <aside class="rail">
+      <span class="logo-mark"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 3 10 2-5h7"/></svg></span>
+      <span class="rail-btn on" data-rail="agenda"><svg class="i"><use href="#i-cal"/></svg></span>
+      <span class="rail-btn" data-rail="pacientes"><svg class="i"><use href="#i-users"/></svg></span>
+      <span class="rail-btn" data-rail="prontuario"><svg class="i"><use href="#i-file"/></svg></span>
+      <span class="rail-btn" data-rail="equipe"><svg class="i"><use href="#i-steth"/></svg></span>
+      <span class="rail-btn" data-rail="seguranca"><svg class="i"><use href="#i-shield"/></svg></span>
+      <span class="rail-btn" data-rail="config" style="margin-top:auto"><svg class="i"><use href="#i-sliders"/></svg></span>
+    </aside>
+    <div class="top">
+      <span class="clinic"><span class="av">CA</span>Clínica Aurora<svg class="i" style="width:14px;height:14px;color:var(--muted)"><use href="#i-down"/></svg></span>
+      <span class="search"><svg class="i" style="width:15px;height:15px"><use href="#i-search"/></svg>Buscar paciente ou profissional<kbd>⌘K</kbd></span>
+      <span class="role" id="sRole"><svg class="i" style="width:13px;height:13px"><use href="#i-shield"/></svg><span>Recepção</span></span>
+      <span class="av round">JR</span>
+    </div>
+    <div class="body">
+      <section class="scr on" data-scr="agenda">
+        <div class="sh"><h4>Agenda</h4><span class="sub">Terça, 2 de dezembro</span><span class="r"><span class="seg"><span class="on">Dia</span><span>Semana</span></span><span class="new"><svg class="i"><use href="#i-plus"/></svg>Novo agendamento</span></span></div>
+        <div class="ag">
+          <div class="sched" id="sched"></div>
+          <div class="side">
+            <div class="box"><h5>Agora</h5>
+              <div style="display:flex;gap:10px;align-items:center"><span class="av lg">RS</span><div><b style="display:block;font-size:14px">Rafael Souza</b><small style="color:var(--muted)">Dra. Helena Prado · 09:00</small></div></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="tag">Hipertensão</span><span class="tag warn">Alergia: penicilina</span></div>
+            </div>
+            <div class="box"><h5>Hoje</h5><div class="kv"><span>Consultas</span><b class="mono">11</b><span>Confirmadas</span><b class="mono" id="agOk">5</b><span>A confirmar</span><b class="mono" id="agWait">3</b></div></div>
+            <div class="box"><h5>Próximos</h5>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div class="lrow"><span class="t">10:00</span><div class="g"><b>Ana Clara Dias</b><small>Dr. Caio Menezes</small></div></div>
+                <div class="lrow"><span class="t">10:20</span><div class="g"><b>Beatriz Lima</b><small>Dra. Helena Prado</small></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="scr" data-scr="agendar">
+        <div class="sh"><h4>Novo agendamento</h4><span class="sub">Escolha profissional, dia e horário</span></div>
+        <div class="bk">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="lrow"><span class="av round">HP</span><div class="g"><b>Dra. Helena Prado</b><small>Cardiologia</small></div></div>
+            <div class="lrow"><span class="av round">CM</span><div class="g"><b>Dr. Caio Menezes</b><small>Clínica geral</small></div></div>
+            <div class="lrow hl"><span class="av round">LR</span><div class="g"><b>Dra. Lívia Ramos</b><small>Dermatologia</small></div></div>
+          </div>
+          <div class="box"><h5>Dezembro</h5>
+            <div class="days"><span>Seg<small>1</small></span><span class="sel">Ter<small>2</small></span><span>Qua<small>3</small></span><span>Qui<small>4</small></span><span>Sex<small>5</small></span></div>
+            <div class="slots" id="slots"><span class="busy">08:40</span><span class="busy">09:40</span><span>10:00</span><span>10:40</span><span>11:20</span><span>14:00</span><span class="busy">14:40</span><span>15:20</span><span>16:00</span><span class="busy">16:40</span><span>17:20</span><span>18:00</span></div>
+          </div>
+          <div class="box"><h5>Resumo</h5>
+            <div class="kv"><span>Paciente</span><b>Carla Teixeira</b><span>Profissional</span><b>Dra. Lívia Ramos</b><span>Dia</span><b>Ter, 2 dez</b><span>Horário</span><b class="mono" id="bkTime">10:00</b><span>Tipo</span><b>Primeira consulta</b></div>
+            <div class="bigbtn" id="bkBtn"><span>Confirmar agendamento</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="scr" data-scr="receber">
+        <div class="sh"><h4>Recepção</h4><span class="sub">Terça, 2 de dezembro</span></div>
+        <div class="stats"><div class="stat"><small>Na clínica</small><b class="mono" id="rcIn">3</b></div><div class="stat"><small>A caminho</small><b class="mono" id="rcWay">4</b></div><div class="stat"><small>Atendidos</small><b class="mono">4</b></div></div>
+        <div class="tbl">
+          <div class="lrow"><span class="t">09:00</span><span class="av round">RS</span><div class="g"><b>Rafael Souza</b><small>Dra. Helena Prado · Primeira consulta</small></div><span class="chip now">Em atendimento</span></div>
+          <div class="lrow"><span class="t">09:10</span><span class="av round">PA</span><div class="g"><b>Pedro Antunes</b><small>Dr. Caio Menezes · Consulta</small></div><span class="chip ok">Chegou</span></div>
+          <div class="lrow" id="rcRow"><span class="t">09:40</span><span class="av round">HZ</span><div class="g"><b>Henrique Paz</b><small>Dra. Lívia Ramos · Retorno</small></div><span class="chip wait" id="rcChip">A caminho</span><span class="act" id="rcAct">Registrar chegada</span></div>
+          <div class="lrow"><span class="t">10:00</span><span class="av round">AD</span><div class="g"><b>Ana Clara Dias</b><small>Dr. Caio Menezes · Primeira consulta</small></div><span class="chip wait">A caminho</span><span class="act">Registrar chegada</span></div>
+          <div class="lrow"><span class="t">10:20</span><span class="av round">BL</span><div class="g"><b>Beatriz Lima</b><small>Dra. Helena Prado · Retorno</small></div><span class="chip ok">Confirmado</span></div>
+        </div>
+      </section>
+      <section class="scr" data-scr="atender">
+        <div class="pf">
+          <div>
+            <div class="pfh"><span class="av lg">RS</span><div><b>Rafael Souza</b><small>41 anos · Prontuário A-0193 · Particular</small></div><span class="chip now" style="margin-left:auto">Consulta 09:00</span></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px"><span class="tag">Hipertensão</span><span class="tag warn">Alergia: penicilina</span><span class="tag">Retorno em 30 dias</span></div>
+            <div class="box"><h5>Últimos sinais registrados <span>14/10</span></h5>
+              <div class="vit"><div><small>Pressão arterial</small><b>136/88</b> <em>mmHg</em></div><div><small>Frequência cardíaca</small><b>78</b> <em>bpm</em></div><div><small>Peso</small><b>82,4</b> <em>kg</em></div></div>
+            </div>
+            <div class="box" style="margin-top:12px"><h5>Motivo da consulta</h5><p style="font-size:13px">Retorno para reavaliar a pressão e as dores de cabeça relatadas na última visita.</p></div>
+          </div>
+          <div class="box"><h5>Histórico</h5>
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <div class="lrow"><span class="t">14/10</span><div class="g"><b>Consulta de retorno</b><small>Dra. Helena Prado</small></div></div>
+              <div class="lrow"><span class="t">02/09</span><div class="g"><b>Exames laboratoriais</b><small>Resultado anexado</small></div></div>
+              <div class="lrow"><span class="t">18/08</span><div class="g"><b>Primeira consulta</b><small>Dra. Helena Prado</small></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="scr" data-scr="registrar">
+        <div class="rg">
+          <div class="box"><h5>Prontuário A-0193</h5>
+            <div class="tl"><div class="on"><b>Hoje · Evolução</b><small>Dra. Helena Prado</small></div><div><b>14/10 · Evolução</b><small>Ajuste de dose</small></div><div><b>02/09 · Exames</b><small>Hemograma e perfil lipídico</small></div><div><b>18/08 · Primeira consulta</b><small>Anamnese completa</small></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="sh" style="margin:0"><h4>Evolução</h4><span class="sub">Rafael Souza · 2 dez, 09:00</span><span class="r"><span class="saved" id="saved"><svg class="i"><use href="#i-check"/></svg>Salvo às 09:41</span></span></div>
+            <div class="box editor" id="evo"><span class="ph">Escreva a evolução da consulta…</span></div>
+            <div style="display:flex;gap:8px"><span class="tag">Conduta mantida</span><span class="tag">Retorno 30 dias</span></div>
+            <div class="bigbtn" id="evoBtn" style="align-self:flex-end;padding:0 18px;margin:0">Salvar evolução</div>
+          </div>
+        </div>
+      </section>
+      <section class="scr" data-scr="equipe">
+        <div class="sh"><h4>Equipe</h4><span class="sub">Clínica Aurora</span><span class="r"><span class="new"><svg class="i"><use href="#i-plus"/></svg>Convidar pessoa</span></span></div>
+        <div class="pr">
+          <div class="box"><h5>Este perfil vê <span id="sSeeLbl">Administração</span></h5><div class="seeing" id="sSee"></div></div>
+          <div class="tbl">
+            <div class="lrow"><span class="av round">MA</span><div class="g"><b>Mariana Azevedo</b><small>Proprietária</small></div><span class="chip ok">Ativa</span></div>
+            <div class="lrow"><span class="av round">HP</span><div class="g"><b>Dra. Helena Prado</b><small>Profissional · Cardiologia</small></div><span class="chip ok">Ativa</span></div>
+            <div class="lrow"><span class="av round">JR</span><div class="g"><b>Júlia Rocha</b><small>Recepção</small></div><span class="chip ok">Ativa</span></div>
+            <div class="lrow"><span class="av round">CM</span><div class="g"><b>Dr. Caio Menezes</b><small>Profissional · Clínica geral</small></div><span class="chip ok">Ativo</span></div>
+            <div class="lrow"><span class="av round">TS</span><div class="g"><b>Tiago Santana</b><small>Administração</small></div><span class="chip wait">Convite enviado</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="scr mfa-s" data-scr="seguranca">
+        <div class="mcard" id="mcard">
+          <div class="ico"><svg class="i" style="width:22px;height:22px"><use href="#i-key"/></svg></div>
+          <h6>Verificação em duas etapas</h6>
+          <p>Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
+          <div class="otp" id="otp"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="bigbtn" id="otpBtn">Verificar</div>
+          <div class="mfoot"><svg class="i" style="width:14px;height:14px"><use href="#i-lock"/></svg>Sessão protegida · Clínica Aurora</div>
+        </div>
+      </section>
+      <section class="scr" data-scr="roadmap">
+        <div class="sh"><h4>Módulos</h4><span class="sub">O que está chegando ao ClinicOS</span></div>
+        <div class="rm">
+          <div class="rmc"><span class="chip plan">Previsto</span><span class="icn"><svg class="i"><use href="#i-globe"/></svg></span><b>Agendamento online</b><small>O paciente escolhe o horário pela internet.</small></div>
+          <div class="rmc"><span class="chip plan">Previsto</span><span class="icn"><svg class="i"><use href="#i-msg"/></svg></span><b>Automações pelo WhatsApp</b><small>Lembretes e confirmações automáticas.</small></div>
+          <div class="rmc"><span class="chip plan">Previsto</span><span class="icn"><svg class="i"><use href="#i-wallet"/></svg></span><b>Gestão financeira</b><small>Recebimentos ligados aos atendimentos.</small></div>
+          <div class="rmc"><span class="chip plan">Previsto</span><span class="icn"><svg class="i"><use href="#i-chart"/></svg></span><b>Painéis gerenciais</b><small>A operação da clínica num relance.</small></div>
+          <div class="rmc"><span class="chip plan">Previsto</span><span class="icn"><svg class="i"><use href="#i-spark"/></svg></span><b>IA assistiva</b><small>Menos tarefas repetitivas para a equipe.</small></div>
+          <div class="rmc" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)"><small style="font-family:var(--f-mono);letter-spacing:.06em">EXEMPLO DE LEMBRETE</small><div class="bubble">Olá, Ana Clara! Sua consulta com Dr. Caio Menezes é amanhã às 10:00. Responda 1 para confirmar.</div></div>
+        </div>
+      </section>
+      <section class="scr dm" data-scr="demo">
+        <div class="banner"><svg class="i"><use href="#i-shield"/></svg>Ambiente de demonstração. Todas as pessoas e consultas são fictícias.</div>
+        <small class="mono" style="color:var(--muted);letter-spacing:.08em">BEM-VINDO À</small>
+        <h4>Clínica Aurora</h4>
+        <p style="color:var(--muted)">Explore o ClinicOS à vontade. Nada do que você fizer aqui afeta dados reais.</p>
+        <div class="qs">
+          <div><span class="icn"><svg class="i"><use href="#i-cal"/></svg></span><b>Ver a agenda de hoje</b><small>11 consultas de três profissionais.</small></div>
+          <div><span class="icn"><svg class="i"><use href="#i-file"/></svg></span><b>Abrir um prontuário</b><small>Histórico e evoluções de exemplo.</small></div>
+          <div><span class="icn"><svg class="i"><use href="#i-users"/></svg></span><b>Convidar alguém</b><small>Teste os perfis de acesso.</small></div>
+        </div>
+      </section>
+      <section class="scr live" data-scr="painel">
+        <div class="live-ph">O painel aparece logo abaixo.</div>
+        <div class="live-panel" id="painelPanel">
+          <div class="sh" style="margin-bottom:10px"><h4>Hoje na Clínica Aurora</h4><span class="sub">Exemplo com dados fictícios</span><span class="r"><span class="hint"><i></i>Ao vivo · passe o mouse pelos cartões</span></span></div>
+          <div class="bento">
+            <article class="bc"><h6>Fluxo do atendimento</h6><p>Do balcão ao prontuário, cada etapa acende quando acontece.</p>
+              <div class="bc-vis dots"><svg class="flow" id="flow" viewBox="0 0 320 160" preserveAspectRatio="xMidYMin meet" style="height:calc(100% - 26px)"></svg><div class="flow-cap" id="flowCap"><b>01</b><span></span></div></div></article>
+            <article class="bc"><h6>Agenda da semana</h6><p>Consultas marcadas por dia, com hoje em destaque.</p>
+              <div class="bc-vis" style="background:transparent;box-shadow:none">
+                <div class="stat2"><div class="st2 hatch on"><div class="st2-in"><small>Consultas hoje</small><b>11</b></div></div><div class="st2 hatch"><div class="st2-in"><small>A confirmar</small><b>3</b></div></div></div>
+                <div class="bars pre" id="bars"></div><div class="blabels" id="blabels"></div>
+              </div></article>
+            <article class="bc"><h6>Atividade da equipe</h6><p>O que a recepção e os profissionais acabaram de fazer.</p>
+              <div class="bc-vis"><div class="feed" id="feed"></div><div class="pdots" id="pdots"></div></div></article>
+            <article class="bc span2"><h6>Prontuários</h6><p>Registros por especialidade e as buscas mais recentes da equipe.</p>
+              <div class="bc-vis" style="background:#fff"><div class="kb"><div class="kb-l" id="kbl"><small>Por especialidade</small></div><div class="kb-r" id="kbr"><small>Buscas recentes</small></div></div></div></article>
+            <article class="bc"><h6>Hoje</h6><p>Ações registradas desde que a clínica abriu.</p>
+              <div class="bc-vis" style="background:transparent;box-shadow:none"><div class="tools pre" id="tools"></div></div></article>
+          </div>
+        </div>
+      </section>
+      <section class="scr live" data-scr="cofre">
+        <div class="live-ph">As pastas aparecem logo abaixo.</div>
+        <div class="live-panel" id="cofrePanel">
+          <div class="sh"><h4>Arquivos da clínica</h4><span class="sub">Clínica Aurora</span><span class="r"><span class="hint"><i></i>Passe o mouse sobre uma pasta</span><span class="chip ok"><svg class="i" style="width:12px;height:12px"><use href="#i-shield"/></svg>Sessão verificada</span></span></div>
+          <div class="folders" id="folders"></div>
+        </div>
+      </section>
+      <ol class="toasts" id="toasts"></ol>
+    </div>
+  </div>
+</div>
+</div>
+
+<main id="conteudo">
+  <section class="hero" id="topo" data-scene="hero" aria-labelledby="hero-t">
+    <svg class="ecg" id="ecg" preserveAspectRatio="none" aria-hidden="true"><path class="base" pathLength="1000"/><path class="comet" pathLength="1000"/></svg>
+    <div class="wrap" style="width:100%">
+      <p class="badge"><span class="beat" aria-hidden="true"></span>Em validação técnica · demo só com dados fictícios</p>
+      <h1 class="h1" id="hero-t">
+        <span class="ln"><span>Gestão clínica</span></span>
+        <span class="ln"><span>que libera tempo</span></span>
+        <span class="ln"><span><span class="grad">para</span> <span class="sr">cuidar.</span><span class="rot" id="rot" aria-hidden="true"><span class="grad g2 on">cuidar.</span><span class="grad g2">ouvir.</span><span class="grad g2">acolher.</span><span class="grad g2">examinar.</span></span></span></span>
+      </h1>
+      <p class="sub">Pacientes, agenda, profissionais e prontuário eletrônico em uma só plataforma, com acesso por perfil e verificação em duas etapas.</p>
+    </div>
+    <div class="wrap hero-bar-wrap" style="width:100%;position:absolute;left:0;right:0;bottom:0;top:0;pointer-events:none">
+      <div class="hero-bar" style="pointer-events:auto;left:var(--gutter);right:var(--gutter-r)">
+        <span>Plataforma de gestão clínica</span>
+        <a class="arrow-link" href="#produto">Ver como funciona <svg class="i"><use href="#i-ne"/></svg></a>
+        <a class="arrow-link" href="#demo">Pedir acesso à demo <svg class="i"><use href="#i-ne"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- the laptop rises and opens here -->
+  <section class="scene reveal" data-scene="reveal" aria-label="O ClinicOS na tela do MacBook Neo">
+    <div class="wrap"><div class="cap">
+      <p>Agenda, pacientes e prontuário. Tudo na mesma tela.</p>
+      <div class="finish" role="group" aria-label="Cor do MacBook Neo">
+        <button data-finish="silver" style="--c:#DADCDF" aria-pressed="true" aria-label="Prata"></button>
+        <button data-finish="blush" style="--c:#EDD3CF" aria-pressed="false" aria-label="Blush"></button>
+        <button data-finish="citrus" style="--c:#E4E18E" aria-pressed="false" aria-label="Citrus"></button>
+        <button data-finish="indigo" style="--c:#4E5B7A" aria-pressed="false" aria-label="Índigo"></button>
+        <small id="finishName" aria-live="polite">Prata</small>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="scene" data-scene="principios" data-side="left" aria-labelledby="pr-t">
+    <div class="wrap"><div class="copy">
+      <h2 class="h2" id="pr-t" data-gooey>Gestão primeiro,<br>burocracia por último</h2>
+      <p class="body-t">O ClinicOS organiza a rotina da clínica do agendamento ao registro clínico, para que a equipe dedique menos tempo à papelada e mais atenção a quem chegou para ser atendido.</p>
+      <div class="princ">
+        <div><h3>Tudo num lugar</h3><p>Pacientes, agenda, profissionais e prontuário conversam entre si.</p></div>
+        <div><h3>Segurança por padrão</h3><p>Perfis de acesso, verificação em duas etapas e clínicas separadas.</p></div>
+        <div><h3>Feito para a equipe</h3><p>Cada pessoa encontra as ferramentas da sua função.</p></div>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="marquee" aria-label="Recursos do ClinicOS">
+    <div class="mq-track">
+      <ul class="mq-list"><li>Pacientes</li><li>Agenda</li><li>Profissionais</li><li>Prontuário eletrônico</li><li>Várias clínicas</li><li>Perfis de acesso</li><li>Verificação em duas etapas</li></ul>
+      <ul class="mq-list" aria-hidden="true"><li>Pacientes</li><li>Agenda</li><li>Profissionais</li><li>Prontuário eletrônico</li><li>Várias clínicas</li><li>Perfis de acesso</li><li>Verificação em duas etapas</li></ul>
+    </div>
+  </div>
+
+  <div id="produto">
+    <section class="scene" data-scene="agendar" data-side="right" aria-labelledby="s1-t">
+      <div class="wrap"><div class="copy">
+        <p class="num">01</p>
+        <h2 class="h2" id="s1-t" data-gooey>Agendar</h2>
+        <div class="pills"><span>Agenda</span><span>Profissionais</span><span>Horários</span></div>
+        <p class="body-t">A agenda mostra cada profissional lado a lado. A recepção vê o que está livre e marca a consulta em segundos, sem planilha nem caderno.</p>
+      </div></div>
+    </section>
+    <section class="scene" data-scene="receber" data-side="right" aria-labelledby="s2-t">
+      <div class="wrap"><div class="copy">
+        <p class="num">02</p>
+        <h2 class="h2" id="s2-t" data-gooey>Receber</h2>
+        <div class="pills"><span>Recepção</span><span>Chegadas</span><span>Fila do dia</span></div>
+        <p class="body-t">Quem chegou, quem está a caminho e quem já foi atendido. A recepção acompanha o dia inteiro numa só tela e registra cada chegada com um toque.</p>
+      </div></div>
+    </section>
+    <section class="scene" data-scene="atender" data-side="right" aria-labelledby="s3-t">
+      <div class="wrap"><div class="copy">
+        <p class="num">03</p>
+        <h2 class="h2" id="s3-t" data-gooey>Atender</h2>
+        <div class="pills"><span>Resumo</span><span>Alertas</span><span>Histórico</span></div>
+        <p class="body-t">O profissional abre a consulta com o resumo do paciente, os alertas importantes e o histórico em ordem. Menos tempo procurando, mais tempo ouvindo.</p>
+      </div></div>
+    </section>
+    <section class="scene" data-scene="registrar" data-side="right" aria-labelledby="s4-t">
+      <div class="wrap"><div class="copy">
+        <p class="num">04</p>
+        <h2 class="h2" id="s4-t" data-gooey>Registrar</h2>
+        <div class="pills"><span>Prontuário</span><span>Evolução</span><span>Linha do tempo</span></div>
+        <p class="body-t">A evolução vai direto para o prontuário eletrônico, ligada à consulta e pronta para o próximo atendimento.</p>
+      </div></div>
+    </section>
+    <section class="scene live" data-scene="painel" aria-labelledby="pn-t">
+      <div class="wrap">
+        <div class="live-copy"><h2 class="h2 sr-desk" id="pn-t">Um dia na Clínica Aurora</h2><p class="body-t sr-desk">Fluxo do atendimento, agenda da semana, atividade da equipe e prontuários funcionando juntos. Na tela do notebook, passe o mouse pelos cartões. Todos os dados são fictícios.</p></div>
+        <div class="live-host" id="painelHost"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="scene" id="equipe" data-scene="equipe" data-side="left" aria-labelledby="eq-t">
+    <div class="wrap"><div class="copy">
+      <p class="num">Equipe</p>
+      <h2 class="h2" id="eq-t" data-gooey>Cada pessoa no seu papel</h2>
+      <p class="body-t">Proprietários, administradores, recepcionistas e profissionais de saúde usam o mesmo sistema. Escolha um perfil e veja a tela do notebook mudar.</p>
+      <div class="tabs" data-tabs="roles">
+        <div class="tablist" role="tablist" aria-label="Perfis de acesso">
+          <button role="tab" aria-selected="true" data-role="admin">Administração</button>
+          <button role="tab" aria-selected="false" data-role="rec" tabindex="-1">Recepção</button>
+          <button role="tab" aria-selected="false" data-role="pro" tabindex="-1">Profissional</button>
+        </div>
+      </div>
+      <p class="sr" id="roleLive" aria-live="polite"></p>
+      <p class="fine">Quem trabalha em mais de uma clínica troca de unidade sem sair do sistema, e os dados de cada uma ficam separados.</p>
+    </div></div>
+  </section>
+
+  <section class="scene" id="seguranca" data-scene="seguranca" data-side="right" aria-labelledby="sg-t">
+    <div class="wrap"><div class="copy">
+      <p class="num">Segurança</p>
+      <h2 class="h2" id="sg-t" data-gooey>Dados de saúde pedem cuidado redobrado</h2>
+      <ul class="feat">
+        <li><h3>Verificação em duas etapas</h3><p>Além da senha, um código do aplicativo autenticador confirma quem está entrando.</p></li>
+        <li><h3>Permissões por perfil</h3><p>Cada pessoa vê apenas o que a sua função exige.</p></li>
+        <li><h3>Clínicas separadas</h3><p>As informações de cada organização ficam isoladas.</p></li>
+      </ul>
+      <div class="glow">
+        <button class="hold" id="hold" type="button" aria-describedby="hold-note">
+          <span class="lbl"><svg class="i"><use href="#i-logout"/></svg>Segure para encerrar outras sessões</span>
+          <span class="fill" aria-hidden="true"><svg class="i"><use href="#i-logout"/></svg>Segure para encerrar outras sessões</span>
+        </button>
+        <p class="hold-note" id="hold-note" aria-live="polite">Ações sensíveis pedem intenção. Segure por um segundo e meio.</p>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="scene live" id="cofre" data-scene="cofre" aria-labelledby="cf-t">
+    <div class="wrap">
+      <div class="live-copy"><h2 class="h2 sr-desk" id="cf-t">Cada pasta abre só para quem pode</h2><p class="body-t sr-desk">Pacientes, prontuários, exames e equipe ficam guardados por perfil de acesso. A pasta de outra clínica não abre, porque as informações de cada organização são separadas. Passe o mouse ou toque nas pastas.</p></div>
+      <div class="live-host" id="cofreHost"></div>
+    </div>
+  </section>
+
+  <section class="scene" id="roadmap" data-scene="roadmap" data-side="left" aria-labelledby="rm-t">
+    <div class="wrap"><div class="copy">
+      <p class="num">Onde estamos</p>
+      <h2 class="h2" id="rm-t" data-gooey>Uma base sólida primeiro</h2>
+      <div class="stages">
+        <div class="st done"><span class="k"></span><div><b>Estrutura principal <span class="pill dark">Concluído</span></b><p>Implementada e testada em laboratório.</p></div></div>
+        <div class="st next"><span class="k"></span><div><b>Demonstração protegida <span class="pill">Próxima etapa</span></b><p>Ambiente protegido, somente com dados fictícios.</p></div></div>
+        <div class="st"><span class="k"></span><div><b>Uso com clínicas <span class="pill">Depois</span></b><p>Só após a validação técnica e de segurança.</p></div></div>
+      </div>
+      <div class="planned" aria-label="Recursos previstos, ainda não disponíveis"><span>Agendamento online</span><span>WhatsApp</span><span>Financeiro</span><span>Painéis</span><span>IA assistiva</span></div>
+      <p class="fine">Todos previstos, ainda não disponíveis.</p>
+    </div></div>
+  </section>
+
+  <section class="scene" id="demo" data-scene="demo" data-side="right" aria-labelledby="demo-t">
+    <div class="wrap"><div class="copy">
+      <p class="num">Demonstração</p>
+      <h2 class="h2" id="demo-t" data-gooey>Conheça o ClinicOS numa clínica fictícia</h2>
+      <p class="body-t">A demonstração roda em ambiente protegido, com pacientes e profissionais inventados.</p>
+      <form class="form glow" id="form" novalidate>
+        <div class="field"><label for="f-nome">Seu nome</label><input id="f-nome" name="nome" autocomplete="name" required></div>
+        <div class="field"><label for="f-email">E-mail profissional</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err"><span class="err" id="f-email-err"></span></div>
+        <button class="btn btn-dark" id="f-btn" type="submit"><span class="swapc" id="f-lbl">Quero acessar a demo<svg class="i"><use href="#i-ne"/></svg></span></button>
+        <p class="form-note" id="f-note" aria-live="polite">Prévia da página: este formulário ainda não envia dados.</p>
+      </form>
+    </div></div>
+  </section>
+</main>
+
+<footer data-scene="fim">
+  <div class="wrap">
+    <p class="word" id="word" aria-label="ClinicOS">ClinicOS</p>
+    <div class="foot">
+      <p>Mais tecnologia na gestão, mais tempo para cuidar de pessoas.</p>
+      <nav aria-label="Rodapé"><a class="lh" href="#produto">Produto</a><a class="lh" href="#seguranca">Segurança</a><a class="lh" href="#roadmap">Roadmap</a><a class="lh" href="#demo">Demonstração</a></nav>
+      <p class="mono" style="font-size:12.5px">© 2026 ClinicOS · em desenvolvimento</p>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(() => {
+  const doc = document.documentElement;
+  doc.classList.add('js');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const mobileQ = matchMedia('(max-width: 900px)');
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const icon = id => `<svg class="i"><use href="#${id}"/></svg>`;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const hasGsap = !!(window.gsap && window.ScrollTrigger);
+  if (hasGsap) gsap.registerPlugin(ScrollTrigger);
+
+  /* Native scrolling on purpose: it runs on the compositor thread, so the 3D work can never make the scroll itself
+     stutter. The smoothness comes from the laptop easing toward its pose, not from hijacking the wheel. */
+  const go = (id) => { const t = document.querySelector(id); if (!t) return; window.scrollTo({ top: t.getBoundingClientRect().top + scrollY, behavior: reduce ? 'auto' : 'smooth' }); };
+  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const id = a.getAttribute('href'); if (id.length < 2) return; e.preventDefault(); closeMenu(); go(id); }));
+
+  /* menu (origin-aware, 200ms ease-out, Escape closes) */
+  const menuBtn = $('#menuBtn'), menu = $('#menu');
+  function closeMenu() { menu.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
+  menuBtn.addEventListener('click', () => { const o = !menu.classList.contains('open'); menu.classList.toggle('open', o); menuBtn.setAttribute('aria-expanded', String(o)); if (o) $('a', menu).focus(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.nav-in')) closeMenu(); });
+
+  /* screen element goes into whichever laptop renders */
+  const screenEl = $('#screen');
+  $('#screenHost').appendChild(screenEl); $('#screenSrc').remove();
+
+  /* ECG, in red */
+  const ecg = $('#ecg');
+  function drawEcg() {
+    const w = Math.max(320, ecg.clientWidth || innerWidth), y0 = 90, per = w < 700 ? 220 : 340;
+    let d = `M0 ${y0}`;
+    for (let x = 0; x < w + per; x += per) {
+      const p = f => (x + per * f).toFixed(1);
+      d += ` L${p(.30)} ${y0} Q${p(.35)} ${y0 - 9} ${p(.40)} ${y0} L${p(.45)} ${y0} L${p(.47)} ${y0 + 7} L${p(.50)} ${y0 - 58} L${p(.53)} ${y0 + 20} L${p(.56)} ${y0} L${p(.63)} ${y0} Q${p(.70)} ${y0 - 16} ${p(.77)} ${y0} L${p(1)} ${y0}`;
+    }
+    ecg.setAttribute('viewBox', `0 0 ${w} 160`);
+    $$('path', ecg).forEach(p => p.setAttribute('d', d));
+  }
+  drawEcg();
+
+  /* rotating word */
+  const rot = $('#rot');
+  if (rot && !reduce) {
+    const words = $$('span', rot); let i = 0;
+    setInterval(() => {
+      if (document.hidden) return;
+      const cur = words[i]; i = (i + 1) % words.length; const nxt = words[i];
+      cur.classList.replace('on', 'off'); nxt.classList.remove('off'); nxt.classList.add('on');
+      setTimeout(() => cur.classList.remove('off'), 650);
+    }, 2600);
+  }
+
+  /* agenda (fictitious) */
+  const HOUR = 125, START = 8 * 60;
+  const pros = [['Dra. Helena Prado', 'Cardiologia', 'HP'], ['Dr. Caio Menezes', 'Clínica geral', 'CM'], ['Dra. Lívia Ramos', 'Dermatologia', 'LR']];
+  const label = { done: 'Atendido', now: 'Em atendimento', ok: 'Confirmado', wait: 'A confirmar' };
+  const appts = [
+    [0, '08:00', 40, 'Marina Alves', 'Retorno', 'done'], [0, '09:00', 40, 'Rafael Souza', 'Primeira consulta', 'now'],
+    [0, '10:20', 40, 'Beatriz Lima', 'Retorno', 'ok'], [0, '11:20', 40, 'Otávio Reis', 'Check-up', 'wait'],
+    [1, '08:20', 30, 'Lúcia Ferraz', 'Consulta', 'done'], [1, '09:10', 30, 'Pedro Antunes', 'Consulta', 'ok'],
+    [1, '10:00', 40, 'Ana Clara Dias', 'Primeira consulta', 'wait', 'ana'], [1, '11:00', 40, 'Jorge Matos', 'Retorno', 'ok'],
+    [2, '08:40', 40, 'Sofia Guerra', 'Avaliação', 'done'], [2, '09:40', 40, 'Henrique Paz', 'Retorno', 'wait'],
+    [2, '10:40', 30, 'Carla Teixeira', 'Primeira consulta', 'ok', 'carla'],
+  ];
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const fmt = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const top = m => ((m - START) / 60) * HOUR;
+  (() => {
+    let h = '<div class="sched-h"></div>';
+    pros.forEach(p => h += `<div class="sched-h"><span class="av round">${p[2]}</span><div style="min-width:0"><b>${p[0]}</b><small>${p[1]}</small></div></div>`);
+    h += '<div class="times">';
+    for (let x = 8; x <= 11; x++) h += `<span style="top:${top(x * 60) + 8}px">${x < 10 ? '0' + x : x}:00</span>`;
+    h += `<span class="now-t" style="top:${top(572)}px">09:32</span></div>`;
+    pros.forEach((p, ci) => {
+      h += '<div class="col">';
+      if (ci === 0) h += `<div class="nowl" style="top:${top(572)}px"></div>`;
+      appts.filter(a => a[0] === ci).forEach(a => {
+        const s = toMin(a[1]), dur = a[2], ht = (dur / 60) * HOUR - 5;
+        const chip = dur >= 40 ? `<span class="chip">${label[a[5]]}</span>` : '';
+        if (a[6] === 'carla') h += `<div class="slot" id="slot-carla" style="top:${top(s) + 3}px;height:${ht}px">Horário livre</div>`;
+        h += `<div class="blk${a[6] === 'carla' ? ' ghost' : ''}" ${a[6] ? `id="b-${a[6]}"` : ''} data-s="${a[5]}" style="top:${top(s) + 3}px;height:${ht}px"><b>${a[3]}</b><small>${a[1]} às ${fmt(s + dur)} · ${a[4]}</small>${chip}</div>`;
+      });
+      h += '</div>';
+    });
+    $('#sched').innerHTML = h;
+  })();
+
+  /* toasts (Sonner-like stack, transitions not keyframes) */
+  const toastsEl = $('#toasts');
+  function layoutToasts() {
+    $$('.toast', toastsEl).filter(t => t.dataset.m === '1').reverse().forEach((t, i) => {
+      if (i > 2) { t.style.opacity = '0'; t.dataset.m = 'x'; setTimeout(() => t.remove(), 420); return; }
+      t.style.transform = `translateY(${-i * 13}px) scale(${1 - i * .05})`;
+      t.style.opacity = i === 2 ? '.5' : '1'; t.style.zIndex = String(10 - i);
+    });
+  }
+  function toast(title, sub) {
+    const li = document.createElement('li');
+    li.className = 'toast'; li.dataset.m = '0';
+    li.innerHTML = `<span class="ti">${icon('i-check')}</span><div><b>${title}</b><small>${sub}</small></div>`;
+    toastsEl.appendChild(li);
+    requestAnimationFrame(() => requestAnimationFrame(() => { li.dataset.m = '1'; layoutToasts(); }));
+  }
+
+  /* per-screen routines: only the visible screen animates, and every run can be cancelled */
+  let runToken = 0, paused = false;
+  document.addEventListener('visibilitychange', () => { paused = document.hidden; });
+  const sleep = (ms, tok) => new Promise((res, rej) => {
+    let left = ms, last = performance.now();
+    const tick = () => { if (tok !== runToken) return rej('cancel'); const now = performance.now(); if (!paused) left -= now - last; last = now; left <= 0 ? res() : setTimeout(tick, Math.min(100, left)); };
+    setTimeout(tick, Math.min(100, ms));
+  });
+  const setStatus = (id, s) => { const b = $('#b-' + id); if (!b) return; b.dataset.s = s; const c = $('.chip', b); if (c) c.textContent = label[s]; };
+  const EVO = 'Paciente relata melhora da cefaleia. PA 128/82 mmHg, FC 74 bpm. Mantida a conduta, com retorno em 30 dias.';
+  const routines = {
+    async agenda(t) {
+      for (;;) {
+        setStatus('ana', 'wait'); $('#b-carla').classList.add('ghost'); $('#slot-carla').style.opacity = 1; $('#agOk').textContent = '5'; $('#agWait').textContent = '3';
+        await sleep(1600, t);
+        setStatus('ana', 'ok'); $('#agOk').textContent = '6'; $('#agWait').textContent = '2'; toast('Consulta confirmada', 'Ana Clara Dias · 10:00 com Dr. Caio Menezes');
+        await sleep(2800, t);
+        $('#b-carla').classList.remove('ghost'); $('#slot-carla').style.opacity = 0; toast('Novo agendamento', 'Carla Teixeira · 10:40 com Dra. Lívia Ramos');
+        await sleep(3800, t);
+      }
+    },
+    async agendar(t) {
+      const free = $$('#slots span:not(.busy)'), btn = $('#bkBtn');
+      for (;;) {
+        for (const s of free.slice(0, 3)) {
+          free.forEach(x => x.classList.remove('sel')); s.classList.add('sel'); $('#bkTime').textContent = s.textContent;
+          btn.classList.remove('done'); btn.firstElementChild.textContent = 'Confirmar agendamento';
+          await sleep(900, t);
+        }
+        btn.classList.add('done'); btn.firstElementChild.textContent = 'Agendamento confirmado';
+        toast('Consulta agendada', `Carla Teixeira · ${$('#bkTime').textContent} com Dra. Lívia Ramos`);
+        await sleep(3000, t);
+      }
+    },
+    async receber(t) {
+      const chip = $('#rcChip'), act = $('#rcAct'), row = $('#rcRow');
+      for (;;) {
+        chip.className = 'chip wait'; chip.textContent = 'A caminho'; act.style.visibility = 'visible'; row.classList.remove('hl'); $('#rcIn').textContent = '3'; $('#rcWay').textContent = '4';
+        await sleep(1500, t); row.classList.add('hl'); await sleep(700, t);
+        chip.className = 'chip ok'; chip.textContent = 'Chegou'; act.style.visibility = 'hidden'; $('#rcIn').textContent = '4'; $('#rcWay').textContent = '3';
+        toast('Chegada registrada', 'Henrique Paz · Dra. Lívia Ramos às 09:40');
+        await sleep(3400, t);
+      }
+    },
+    async registrar(t) {
+      const evo = $('#evo'), saved = $('#saved'), btn = $('#evoBtn');
+      for (;;) {
+        evo.innerHTML = '<span class="ph">Escreva a evolução da consulta…</span>'; saved.classList.remove('on'); btn.classList.remove('done'); btn.textContent = 'Salvar evolução';
+        await sleep(900, t);
+        // type in small chunks into one text node: fewer repaints of the 3D screen layer than a per-letter innerHTML
+        evo.textContent = ''; const txt = document.createTextNode(''); const caret = document.createElement('span'); caret.className = 'caret';
+        evo.append(txt, caret);
+        for (let i = 3; i < EVO.length + 3; i += 3) { txt.data = EVO.slice(0, i); await sleep(70, t); }
+        evo.textContent = EVO; await sleep(500, t);
+        btn.classList.add('done'); btn.textContent = 'Evolução salva'; saved.classList.add('on'); toast('Evolução salva', 'Rafael Souza · prontuário A-0193');
+        await sleep(3600, t);
+      }
+    },
+    async seguranca(t) {
+      const cells = $$('#otp span'), card = $('#mcard'), btn = $('#otpBtn');
+      for (;;) {
+        card.classList.remove('ok'); btn.classList.remove('done'); btn.textContent = 'Verificar'; cells.forEach(c => { c.textContent = ''; c.classList.remove('f'); });
+        await sleep(1000, t);
+        for (let i = 0; i < 6; i++) { cells[i].textContent = '482915'[i]; cells[i].classList.add('f'); await sleep(160, t); }
+        await sleep(300, t);
+        card.classList.add('ok'); btn.classList.add('done'); btn.textContent = 'Acesso verificado'; toast('Acesso verificado', 'Verificação em duas etapas concluída');
+        await sleep(3400, t);
+      }
+    },
+  };
+  const staticFinal = {
+    agenda() { setStatus('ana', 'ok'); $('#b-carla').classList.remove('ghost'); $('#slot-carla').style.opacity = 0; },
+    registrar() { $('#evo').textContent = EVO; $('#saved').classList.add('on'); },
+    seguranca() { '482915'.split('').forEach((d, i) => { $$('#otp span')[i].textContent = d; }); $('#mcard').classList.add('ok'); },
+  };
+
+  const loopEvery = async (ms, fn, t) => { for (;;) { fn(); await sleep(ms, t); } };
+
+  /* ===== Folders: data protected by profile (Vengeance UI Folder Preview, re-built in CSS + JS) ===== */
+  const BACK = '<svg class="fd-back" viewBox="0 0 20 16"><path d="M7.5,0C7.4,0,2,0,2,0C0.9,0,0,0.9,0,2l0,12c0,1.1,0.9,2,2,2h16c1.1,0,2-0.9,2-2V4c0-1.1-0.9-2-2-2c0,0-7.5,0-8,0C9,2,9.9,0,7.5,0z"/></svg>';
+  const COVER = '<svg viewBox="0 0 20 16"><path d="M2,2h16c1.1,0,2,0.9,2,2v10c0,1.1-0.9,2-2,2H2c-1.1,0-2-0.9-2-2V4C0,2.9,0.9,2,2,2z"/></svg>';
+  const FOLDERS = [
+    { k: 'arc', label: 'Pacientes', sub: 'Cadastro e contato', icon: 'i-users', back: '#1C35C9', cover: '#3D5BF2', items: [['MA', '#E5484D'], ['RS', '#2443E6'], ['BL', '#12A57C'], ['AD', '#D98A0F'], ['PA', '#8B5CF6']] },
+    { k: 'fan', label: 'Prontuários', sub: 'Evoluções e histórico', icon: 'i-file', back: '#B4262C', cover: '#E5484D', paper: true, items: ['Evolução · 02/12', 'Evolução · 14/10', 'Anamnese · 18/08'] },
+    { k: 'float', label: 'Exames', sub: 'Resultados anexados', icon: 'i-file', back: '#0B7559', cover: '#12A57C', paper: true, items: [['hemograma', '#12A57C'], ['ecg', '#E5484D'], ['lipídico', '#2443E6'], ['glicemia', '#D98A0F']] },
+    { k: 'spread', label: 'Equipe', sub: 'Perfis e convites', icon: 'i-steth', back: '#4F36C4', cover: '#7C5CF0', paper: true, items: [['HP', '#E5484D'], ['CM', '#2443E6'], ['LR', '#8B5CF6'], ['JR', '#12A57C'], ['TS', '#D98A0F']] },
+    { k: 'bubble', label: 'Agenda', sub: 'Consultas da semana', icon: 'i-cal', back: '#A86605', cover: '#D98A0F', paper: true, days: [['Seg', 9], ['Ter', 11], ['Qua', 7], ['Qui', 12], ['Sex', 10], ['Sáb', 4]] },
+    { k: 'locked', label: 'Clínica Boa Vista', sub: 'Outra clínica · sem acesso', icon: 'i-lock' },
+  ];
+  function folderItems(f) {
+    const n = (f.items || []).length;
+    if (f.k === 'arc') {
+      const st = Math.PI / n;
+      return f.items.map(([t, c], i) => { const a = st / 2 + st * i; return `<span class="av-i" style="--c:${c};--x:${Math.round(92 * Math.cos(a))}px;--y:${Math.round(-92 * Math.sin(a)) - 14}px;--d:${(n - i - 1) * 40}ms">${t}</span>`; }).join('');
+    }
+    if (f.k === 'spread') return f.items.map(([t, c], i) => `<span class="av-i" style="--c:${c};--x:${-46 * Math.floor(n / 2) + 46 * i}px;--y:-86px;--r:${-12 * Math.floor(n / 2) + 12 * i}deg;--d:${i * 30}ms;border-radius:12px">${t}</span>`).join('');
+    if (f.k === 'fan') return f.items.map((t, i) => `<span class="doc-i" style="--r:${-12 * (n - i - 1) - 10}deg;--d:${i * 80}ms"><b>${t}</b><span></span><span></span><span></span></span>`).join('');
+    if (f.k === 'float') return f.items.map(([t, c], i) => `<span class="file-i" style="--c:${c};--x:${((i * 29) % 50) - 25}px;--r:${((i * 19) % 40) - 20}deg;--d:${i * 380}ms">${t}.pdf</span>`).join('');
+    return '';
+  }
+  $('#folders').innerHTML = FOLDERS.map(f => `
+    <button class="fd" type="button" tabindex="-1" data-k="${f.k}" aria-label="${f.label}">
+      ${f.k === 'bubble' ? `<span class="fd-bubble">${f.days.map(([d, c]) => `<span><i>${c}</i>${d}</span>`).join('')}</span>` : ''}
+      ${f.k === 'locked' ? `<span class="fd-tip"><svg class="i"><use href="#i-lock"/></svg>Sem acesso: dados de outra clínica</span>` : ''}
+      <span class="fd-items">${folderItems(f)}</span>
+      <span class="fd-box"${f.back ? ` style="--back:${f.back};--cover:${f.cover}"` : ''}>${BACK}${f.paper ? '<span class="fd-paper"></span>' : ''}<span class="fd-cover">${COVER}<svg class="i"><use href="#${f.icon}"/></svg></span></span>
+      <span class="fd-label">${f.label}</span><span class="fd-sub">${f.sub}</span>
+    </button>`).join('');
+  let lastFolderTouch = 0, lastPointer = 'mouse';
+  const closeFolders = except => $$('.fd.open').forEach(x => x !== except && x.classList.remove('open'));
+  $$('.fd').forEach(f => {
+    f.addEventListener('pointerdown', e => { lastPointer = e.pointerType; });
+    f.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; lastFolderTouch = performance.now(); closeFolders(f); f.classList.add('open'); });
+    f.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; lastFolderTouch = performance.now(); f.classList.remove('open'); });
+    f.addEventListener('click', () => { lastFolderTouch = performance.now(); if (lastPointer === 'mouse') return; const o = !f.classList.contains('open'); closeFolders(f); f.classList.toggle('open', o); lastPointer = 'mouse'; });
+  });
+  // attention loop: after a pause, open one folder at a time until the visitor takes over
+  routines.cofre = async t => {
+    const fds = $$('.fd'); let i = 0;
+    await sleep(1600, t);
+    for (;;) {
+      if (performance.now() - lastFolderTouch > 4500) {
+        closeFolders(); const f = fds[i++ % fds.length]; f.classList.add('open');
+        await sleep(1900, t);
+        if (performance.now() - lastFolderTouch > 4500) f.classList.remove('open');
+        await sleep(450, t);
+      } else await sleep(500, t);
+    }
+  };
+
+  /* ===== Bento: "um dia na Clínica Aurora" (Agent Bento Grid, re-themed for ClinicOS) ===== */
+  // card 1: care flow
+  const NODES = { A: [44, 78, '#2443E6', 'i-door', 'RECEPÇÃO'], C: [180, 78, '#8B5CF6', 'i-steth', 'PROFISSIONAL'], B: [262, 30, '#E5484D', 'i-file', 'PRONTUÁRIO'], D: [262, 126, '#12A57C', 'i-cal', 'AGENDA'] };
+  const FPATHS = [['M67 78 L102 78', '#2443E6', ['request']], ['M122 78 L157 78', '#8B5CF6', ['agent']], ['M180 55 L180 30 L239 30', '#E5484D', ['memory']], ['M180 101 L180 126 L239 126', '#12A57C', ['tools']], ['M157 78 L122 78', '#2443E6', ['response']], ['M102 78 L67 78', '#2443E6', ['response']]];
+  const FSTEPS = [['request', ['A'], 'Paciente chega e a recepção registra a chegada'], ['router', ['R'], 'A consulta confirmada segue para o profissional'], ['agent', ['C'], 'O profissional inicia o atendimento'], ['memory', ['C', 'B'], 'Lê e registra a evolução no prontuário'], ['tools', ['C', 'D'], 'Marca o retorno na agenda'], ['response', ['C', 'R', 'A'], 'A recepção vê a consulta concluída']];
+  const flow = $('#flow');
+  flow.innerHTML = FPATHS.slice(0, 4).map(p => `<path class="base" d="${p[0]}"/>`).join('') +
+    FPATHS.map((p, i) => `<path class="run glow" data-i="${i}" d="${p[0]}" stroke="${p[1]}" pathLength="1"/><path class="run" data-i="${i}" d="${p[0]}" stroke="${p[1]}" pathLength="1"/>`).join('') +
+    Object.entries(NODES).map(([k, [x, y, c, ic, l]]) => `<g class="nd" data-n="${k}"><rect x="${x - 23}" y="${y - 23}" width="46" height="46" rx="12" fill="${c}"/><rect x="${x - 23}" y="${y - 23}" width="46" height="23" rx="12" fill="#fff" opacity=".12"/><svg x="${x - 9}" y="${y - 16}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#${ic}"/></svg><text x="${x}" y="${y + 14}" text-anchor="middle" style="font-size:${l.length > 9 ? 5.2 : 6.2}px">${l}</text></g>`).join('') +
+    `<g class="nd" data-n="R"><circle cx="112" cy="78" r="10" fill="#fff" stroke="#D98A0F" stroke-width="2"/><circle class="router-ring" cx="112" cy="78" r="5" fill="none" stroke="#D98A0F" stroke-width="1.2" stroke-dasharray="2 2"/></g>`;
+  let fIdx = -1;
+  function flowStep() {
+    fIdx = (fIdx + 1) % FSTEPS.length;
+    const [step, on, cap] = FSTEPS[fIdx];
+    $$('.nd', flow).forEach(g => g.classList.toggle('dim', !on.includes(g.dataset.n)));
+    $$('.run', flow).forEach(p => {
+      p.getAnimations().forEach(a => a.cancel());
+      if (FPATHS[+p.dataset.i][2].includes(step)) p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: reduce ? 1 : 800, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'forwards' });
+    });
+    $('#flowCap').innerHTML = `<b>0${fIdx + 1}</b><span>${cap}</span>`;
+  }
+  // card 2: week agenda
+  const WEEK = [['Seg', 9], ['Ter', 11], ['Qua', 7], ['Qui', 12], ['Sex', 10], ['Sáb', 4]];
+  $('#bars').innerHTML = WEEK.map(([d, n], i) => `<span class="bar hatch${i === 1 ? '' : ' soft'}" title="${d}: ${n} consultas"><i style="--h:${(n / 12).toFixed(2)};--d:${i * 60}ms"></i><em>${n}</em></span>`).join('');
+  $('#blabels').innerHTML = WEEK.map(([d], i) => `<span style="${i === 1 ? 'color:var(--ink);font-weight:700' : ''}">${d.toUpperCase()}</span>`).join('');
+  const st2s = $$('.st2'); let stI = 0, stHover = false;
+  const statSwap = () => { if (stHover) return; stI = 1 - stI; st2s.forEach((s, i) => s.classList.toggle('on', i === stI)); };
+  st2s.forEach((s, i) => { s.addEventListener('pointerenter', () => { stHover = true; st2s.forEach((x, j) => x.classList.toggle('on', i === j)); }); s.addEventListener('pointerleave', () => { stHover = false; }); });
+  // card 3: team activity (stacked feed)
+  const ST = { done: ['#12A57C', 'i-check', 'feito', '#E3F6EF', '#0B7559'], running: ['#2443E6', 'i-notch', 'agora', '#EEF1FF', '#1E37C4'], waiting: ['#D98A0F', 'i-clock', 'aguarda', '#FFF3DD', '#8A5300'], idle: ['#8E95A6', 'i-minus', 'pendente', '#EEF0F4', '#5A6175'] };
+  const LOGS = [['Recepção', 'Registrou a chegada de Henrique Paz', 'done', '09:40'], ['Dra. Helena', 'Atendendo Rafael Souza', 'running', 'agora'], ['Recepção', 'Confirmou Ana Clara Dias para as 10:00', 'done', '09:31'], ['Agenda', 'Otávio Reis ainda não confirmou', 'waiting', '11:20'], ['Administração', 'Convite enviado para Tiago Santana', 'idle', '—']];
+  $('#feed').innerHTML = LOGS.map(([w, a, s, tm]) => { const S = ST[s]; return `<div class="fi"><span class="ic" style="background:${S[0]}"><svg class="i${s === 'running' ? ' spin' : ''}"><use href="#${S[1]}"/></svg></span><div class="g"><b>${w}</b><span class="tg" style="background:${S[3]};color:${S[4]}">${S[2]}</span><p>${a}</p></div><span class="tm">${tm}</span></div>`; }).join('');
+  $('#pdots').innerHTML = LOGS.map(() => '<i></i>').join('');
+  const fis = $$('#feed .fi'), pds = $$('#pdots i'); let feI = -1;
+  const SLOT = { '-2': -62, '-1': -34, '0': 0, '1': 34, '2': 62 };
+  function feedStep() {
+    feI = (feI + 1) % LOGS.length; const N = LOGS.length;
+    fis.forEach((el, i) => {
+      let rel = i - feI; if (rel > 2) rel -= N; if (rel < -2) rel += N;
+      const a = Math.abs(rel);
+      el.style.transform = `translateY(${SLOT[rel]}px) scale(${a === 0 ? 1 : a === 1 ? .93 : .86})`;
+      el.style.opacity = a === 0 ? 1 : a === 1 ? .6 : .3; el.style.zIndex = 30 - a * 10;
+    });
+    pds.forEach((d, i) => d.classList.toggle('on', i === feI));
+  }
+  // card 4: records by specialty + recent searches
+  const NS = [['Clínica geral', 418, '#2443E6', 'i-steth'], ['Cardiologia', 236, '#E5484D', 'i-steth'], ['Dermatologia', 151, '#8B5CF6', 'i-users'], ['Exames', 97, '#12A57C', 'i-file']];
+  $('#kbl').insertAdjacentHTML('beforeend', NS.map(([n, c, col, ic]) => `<div class="ns" style="--c:${col}"><span class="ib"><svg class="i"><use href="#${ic}"/></svg></span><span class="nm">${n}</span><span class="tr"><i style="--f:${(c / 418 * .92).toFixed(2)}"></i></span><span class="ct">${c}</span></div>`).join(''));
+  const QUERIES = [[0, 'Marina Alves · retorno', 'agora'], [1, 'Rafael Souza · evolução 14/10', '1 min'], [3, 'Hemograma · Rafael Souza', '3 min'], [2, 'Sofia Guerra · avaliação', '6 min'], [0, 'Lúcia Ferraz · consulta', '9 min'], [1, 'Beatriz Lima · retorno', '12 min']];
+  const nsEls = $$('#kbl .ns'), kbr = $('#kbr'); let kbI = -1;
+  function kbStep() {
+    kbI = (kbI + 1) % QUERIES.length;
+    nsEls.forEach((el, i) => el.classList.toggle('on', i === QUERIES[kbI][0]));
+    const recent = [0, 1, 2, 3].map(o => QUERIES[(kbI - o + QUERIES.length) % QUERIES.length]);
+    kbr.innerHTML = '<small>Buscas recentes</small>' + recent.map(([ns, q, tm], i) => `<div class="lg" style="--c:${NS[ns][2]};opacity:${[1, .8, .5, .25][i]}"><div class="top2"><span class="bd">${NS[ns][0]}</span><span class="tm">${tm}</span></div><p>${q}</p></div>`).join('');
+    const first = $('.lg', kbr); if (first && !reduce) first.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.23,1,.32,1)' });
+  }
+  // card 5: today's actions
+  const TOOLS = [['Confirmações', 6, '#2443E6', 'i-check'], ['Chegadas', 4, '#12A57C', 'i-door'], ['Evoluções', 3, '#E5484D', 'i-file'], ['Convites', 1, '#8B5CF6', 'i-users']];
+  $('#tools').innerHTML = TOOLS.map(([n, c, col, ic], i) => `<div class="tl2" style="--c:${col}"><div class="row2"><span class="ic"><svg class="i"><use href="#${ic}"/></svg></span><div><b>${c}</b><small>hoje</small></div></div><span class="nm">${n}</span><span class="tr"><i style="--f:${(c / 6).toFixed(2)};--d:${400 + i * 100}ms"></i></span></div>`).join('');
+  function bentoEnter() {
+    ['#bars', '#tools'].forEach(s => { const el = $(s); el.classList.add('pre'); void el.offsetWidth; requestAnimationFrame(() => el.classList.remove('pre')); });
+  }
+  routines.painel = async t => { bentoEnter(); await Promise.all([loopEvery(2000, flowStep, t), loopEvery(3000, statSwap, t), loopEvery(2400, feedStep, t), loopEvery(2000, kbStep, t)]); };
+  staticFinal.painel = () => { bentoEnter(); fIdx = 3; flowStep(); feedStep(); kbStep(); };
+
+  /* phones: the laptop screen is too small to use, so the live panels move into the page under it */
+  const LIVEP = [['cofre', '#cofrePanel', '#cofreHost'], ['painel', '#painelPanel', '#painelHost']];
+  function placePanels() {
+    const m = mobileQ.matches;
+    LIVEP.forEach(([k, p, h]) => {
+      const panel = $(p), scr = $(`.scr[data-scr="${k}"]`, screenEl);
+      if (m) { $(h).appendChild(panel); scr.classList.add('empty'); } else { scr.appendChild(panel); scr.classList.remove('empty'); }
+    });
+  }
+  placePanels(); mobileQ.addEventListener('change', placePanels);
+
+  /* roles: the page tabs drive the laptop screen */
+  const ROLES = {
+    admin: { name: 'Administração', rail: ['agenda', 'pacientes', 'equipe', 'seguranca', 'config'], see: [['i-users', 'Equipe e convites'], ['i-steth', 'Profissionais e especialidades'], ['i-sliders', 'Configurações da clínica'], ['i-cal', 'Agenda de toda a clínica']] },
+    rec: { name: 'Recepção', rail: ['agenda', 'pacientes'], see: [['i-cal', 'Agenda de toda a clínica'], ['i-users', 'Cadastro de pacientes'], ['i-check', 'Confirmação de consultas'], ['i-door', 'Chegadas e fila do dia']] },
+    pro: { name: 'Profissional', rail: ['agenda', 'pacientes', 'prontuario'], see: [['i-cal', 'A própria agenda do dia'], ['i-file', 'Prontuário eletrônico'], ['i-steth', 'Evolução de cada consulta'], ['i-users', 'Histórico dos pacientes atendidos']] },
+  };
+  let curRole = 'admin';
+  const see = $('#sSee');
+  function applyRole(role, animate) {
+    const R = ROLES[role]; curRole = role;
+    const fill = () => {
+      see.innerHTML = R.see.map(([ic, t]) => `<div class="lrow">${icon(ic)}<div class="g"><b>${t}</b></div></div>`).join('');
+      $('#sSeeLbl').textContent = R.name; $('#sRole span').textContent = R.name;
+      $$('.rail-btn', screenEl).forEach(b => b.classList.toggle('off', b.dataset.rail !== 'equipe' && !R.rail.includes(b.dataset.rail)));
+    };
+    if (!animate || reduce) { fill(); return; }
+    see.classList.add('swap');
+    setTimeout(() => { fill(); requestAnimationFrame(() => see.classList.remove('swap')); }, 260);
+  }
+  applyRole('admin', false);
+
+  /* screen switching */
+  const SCREEN = { hero: 'agenda', reveal: 'agenda', principios: 'agenda', agendar: 'agendar', receber: 'receber', atender: 'atender', registrar: 'registrar', painel: 'painel', equipe: 'equipe', seguranca: 'seguranca', cofre: 'cofre', roadmap: 'roadmap', demo: 'demo', fim: 'demo' };
+  const railFor = { agenda: 'agenda', agendar: 'agenda', receber: 'agenda', atender: 'pacientes', registrar: 'prontuario', painel: 'agenda', equipe: 'equipe', seguranca: 'seguranca', cofre: 'seguranca', roadmap: 'config', demo: 'agenda' };
+  const roleFor = { agenda: 'Recepção', agendar: 'Recepção', receber: 'Recepção', atender: 'Profissional', registrar: 'Profissional', painel: 'Administração', seguranca: 'Recepção', cofre: 'Administração', roadmap: 'Administração', demo: 'Demonstração' };
+  let curScreen = 'agenda';
+  function showScreen(name) {
+    if (name === curScreen) return;
+    if (curScreen === 'cofre') closeFolders();
+    if (name === 'painel' || name === 'cofre') $$('.toast', toastsEl).forEach(t => { t.style.opacity = '0'; t.dataset.m = 'x'; setTimeout(() => t.remove(), 420); });
+    curScreen = name;
+    $$('.scr', screenEl).forEach(s => s.classList.toggle('on', s.dataset.scr === name));
+    $$('.rail-btn', screenEl).forEach(b => b.classList.toggle('on', b.dataset.rail === railFor[name]));
+    if (name !== 'equipe') { $('#sRole span').textContent = roleFor[name] || 'Recepção'; $$('.rail-btn', screenEl).forEach(b => b.classList.remove('off')); }
+    else applyRole(curRole, false);
+    runToken++;
+    if (reduce) { staticFinal[name] && staticFinal[name](); return; }
+    const r = routines[name]; if (r) r(runToken).catch(() => {});
+  }
+  if (reduce) staticFinal.agenda(); else routines.agenda(runToken).catch(() => {});
+
+  function clipTabs(root, onChange) {
+    const list = $('.tablist', root), copy = list.cloneNode(true);
+    copy.classList.add('active-copy'); copy.setAttribute('aria-hidden', 'true'); copy.removeAttribute('role'); copy.removeAttribute('aria-label');
+    $$('button', copy).forEach(b => { b.tabIndex = -1; ['role', 'aria-selected'].forEach(a => b.removeAttribute(a)); });
+    root.appendChild(copy);
+    const btns = $$('button', list); let cur = 0;
+    const clip = anim => {
+      const b = btns[cur], W = list.offsetWidth;
+      if (!anim) copy.style.transition = 'none';
+      copy.style.clipPath = `inset(4px ${W - b.offsetLeft - b.offsetWidth}px 4px ${b.offsetLeft}px round 999px)`;
+      if (!anim) { void copy.offsetWidth; copy.style.transition = ''; }
+    };
+    const select = (i, focus, key) => {
+      if (i === cur) return;
+      btns[cur].setAttribute('aria-selected', 'false'); btns[cur].tabIndex = -1;
+      cur = i; btns[i].setAttribute('aria-selected', 'true'); btns[i].tabIndex = 0;
+      if (focus) btns[i].focus();
+      clip(!key); onChange(btns[i]);
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => select(i, false, false)));
+    list.addEventListener('keydown', e => {
+      let n = null;
+      if (e.key === 'ArrowRight') n = (cur + 1) % btns.length;
+      if (e.key === 'ArrowLeft') n = (cur - 1 + btns.length) % btns.length;
+      if (n !== null) { e.preventDefault(); select(n, true, true); }
+    });
+    clip(false); addEventListener('resize', () => clip(false));
+    if (document.fonts) document.fonts.ready.then(() => clip(false));
+  }
+  clipTabs($('[data-tabs="roles"]'), btn => { applyRole(btn.dataset.role, true); $('#roleLive').textContent = `Tela do notebook mostrando o perfil ${ROLES[btn.dataset.role].name}.`; });
+
+  /* scenes → poses. sx/sy: laptop centre on screen (-1..1); size: share of viewport width; lid: 0 upright, + closes */
+  const LID_OPEN = -0.33;   // ≈109° from the deck, close to the Neo's natural open angle
+  const DESK = {
+    hero: { sx: 0, sy: -1.02, size: .5, yaw: 0, pitch: .78, lid: 1.52 },
+    reveal: { sx: 0, sy: .16, size: .62, yaw: 0, pitch: .16, lid: LID_OPEN },
+    principios: { sx: .44, sy: 0, size: .5, yaw: -.34, pitch: .26, lid: LID_OPEN },
+    agendar: { sx: -.44, sy: 0, size: .52, yaw: .26, pitch: .22, lid: LID_OPEN },
+    receber: { sx: -.44, sy: 0, size: .52, yaw: .14, pitch: .17, lid: LID_OPEN },
+    atender: { sx: -.44, sy: 0, size: .53, yaw: .22, pitch: .26, lid: LID_OPEN },
+    registrar: { sx: -.44, sy: 0, size: .54, yaw: .1, pitch: .2, lid: LID_OPEN },
+    equipe: { sx: .44, sy: 0, size: .52, yaw: -.3, pitch: .24, lid: LID_OPEN },
+    seguranca: { sx: -.44, sy: .02, size: .5, yaw: .32, pitch: .34, lid: -.1 },
+    roadmap: { sx: .44, sy: 0, size: .5, yaw: -.26, pitch: .28, lid: LID_OPEN },
+    demo: { sx: -.44, sy: 0, size: .52, yaw: .18, pitch: .22, lid: LID_OPEN },
+    fim: { sx: 0, sy: .3, size: .32, yaw: 0, pitch: .6, lid: 1.52 },
+    // live scenes: face-on (pitch = lid tilt) and the screen fills the view
+    painel: { sx: 0, sy: 0, size: .5, yaw: 0, pitch: .33, lid: LID_OPEN, fill: 1 },
+    cofre: { sx: 0, sy: 0, size: .5, yaw: 0, pitch: .33, lid: LID_OPEN, fill: 1 },
+  };
+  Object.values(DESK).forEach(p => { if (p.fill === undefined) p.fill = 0; });
+  const MOB = {};
+  Object.keys(DESK).forEach((k, i) => { MOB[k] = { sx: 0, sy: .46, size: .92, yaw: i % 2 ? .14 : -.14, pitch: .17, lid: DESK[k].lid, fill: 0 }; });
+  MOB.hero = { sx: 0, sy: -1.05, size: .9, yaw: 0, pitch: .78, lid: 1.52, fill: 0 };
+  MOB.reveal = { sx: 0, sy: .12, size: .96, yaw: 0, pitch: .16, lid: LID_OPEN, fill: 0 };
+  MOB.fim = { sx: 0, sy: .42, size: .6, yaw: 0, pitch: .6, lid: 1.52, fill: 0 };
+  const KEYS = ['sx', 'sy', 'size', 'yaw', 'pitch', 'lid', 'fill'];
+
+  const scenes = $$('[data-scene]');
+  let anchors = [];
+  let VH = innerHeight;
+  function measure() {
+    VH = innerHeight;
+    const max = doc.scrollHeight - VH;
+    anchors = scenes.map((el, i) => {
+      if (i === 0) return 0;
+      if (i === scenes.length - 1) return max;
+      const r = el.getBoundingClientRect();
+      return clamp(r.top + scrollY + r.height / 2 - VH / 2, 0, max);
+    });
+  }
+  let device = null, navCur = '';
+  const progressEl = $('#progress');
+  function update() {
+    const s = scrollY, P = mobileQ.matches ? MOB : DESK;
+    let i = 0;
+    while (i < anchors.length - 2 && s >= anchors[i + 1] && anchors[i + 1] > anchors[i]) i++;
+    const a = anchors[i], b = anchors[i + 1];
+    const raw = b > a ? clamp((s - a) / (b - a)) : 0;
+    const nameA = scenes[i].dataset.scene, nameB = scenes[i + 1].dataset.scene;
+    // hero→reveal: the laptop rises and opens across the whole scroll (no plateau), slower at the start
+    const t = nameA === 'hero' ? ease(raw) : ease(clamp((raw - .22) / .56));
+    const A = P[nameA], B = P[nameB], pose = {};
+    KEYS.forEach(k => { pose[k] = lerp(A[k], B[k], t); });
+    if (nameA === 'hero') pose.lid = lerp(A.lid, B.lid, ease(clamp((raw - .25) / .75)));  // rise first, then open
+    const name = raw < .5 ? nameA : nameB;
+    if (device) device.setPose(pose);
+    showScreen(SCREEN[name]);
+    const max = anchors[anchors.length - 1] || 1;
+    progressEl.style.transform = `scaleX(${clamp(s / max)})`;
+    const navName = { agendar: 'produto', receber: 'produto', atender: 'produto', registrar: 'produto', painel: 'produto', equipe: 'equipe', seguranca: 'seguranca', cofre: 'seguranca', roadmap: 'roadmap' }[name] || '';
+    if (navName !== navCur) { navCur = navName; $$('#navLinks a').forEach(l => l.classList.toggle('cur', l.dataset.for === navName)); }
+  }
+  const remeasure = () => { measure(); update(); };
+  measure();
+  // one update per frame at most, however many scroll events arrive
+  let queued = false;
+  addEventListener('scroll', () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; update(); }); }, { passive: true });
+  // phones resize the viewport while scrolling (the address bar slides away): ignore those height-only changes
+  let lastW = innerWidth, lastH = innerHeight;
+  addEventListener('resize', () => {
+    if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 160) return;
+    lastW = innerWidth; lastH = innerHeight; remeasure(); drawEcg();
+  });
+  addEventListener('load', remeasure);
+  mobileQ.addEventListener('change', remeasure);
+  if (document.fonts) document.fonts.ready.then(remeasure);
+
+  /* CSS fallback laptop */
+  const cssbook = $('#cssbook');
+  const cssDevice = { setPose(p) {
+    const W = innerWidth, H = innerHeight, sc = (W * p.size) / 1260;
+    cssbook.style.transform = `translate(-50%,-50%) translate(${p.sx * W / 2}px, ${-p.sy * H / 2}px) scale(${sc}) perspective(2400px) rotateY(${-p.yaw * 40}deg) rotateX(${p.lid > .8 ? 72 : 0}deg)`;
+  }, setFinish() {} };
+  function useCss() { doc.classList.add('no3d'); device = cssDevice; update(); }
+  const fallbackTimer = setTimeout(useCss, 5000);
+  addEventListener('device-ready', e => { clearTimeout(fallbackTimer); doc.classList.remove('no3d'); device = e.detail; update(); device.setFinish(curFinish); });
+  addEventListener('device-failed', () => { clearTimeout(fallbackTimer); useCss(); });
+  window.__clinic = { screenEl, reduce, fine };
+  update();
+
+  /* finish picker: the four MacBook Neo colours */
+  const FIN_NAMES = { silver: 'Prata', blush: 'Blush', citrus: 'Citrus', indigo: 'Índigo' };
+  let curFinish = 'silver';
+  $$('[data-finish]').forEach(b => b.addEventListener('click', () => {
+    curFinish = b.dataset.finish;
+    $$('[data-finish]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('#finishName').textContent = FIN_NAMES[curFinish];
+    if (device && device.setFinish) device.setFinish(curFinish);
+  }));
+
+  /* Gooey Text Reveal (ported): blur + rise per word, once, from 'top 80%' */
+  if (hasGsap && !reduce) {
+    $$('[data-gooey]').forEach(h => {
+      h.innerHTML = h.innerHTML.split(/(<br>)/).map(part => part === '<br>' ? part : part.trim().split(/\s+/).map(w => `<span class="gw">${w}</span>`).join(' ')).join('');
+      gsap.from($$('.gw', h), { opacity: 0, filter: 'blur(0.3em)', yPercent: 35, duration: 1.3, stagger: { each: .07, ease: 'power2.in' }, ease: 'power3.out', scrollTrigger: { trigger: h, start: 'top 80%', once: true } });
+    });
+    $$('.scene:not(.hero) .copy > :not(h2), .princ > div').forEach(el => {
+      gsap.from(el, { opacity: 0, y: 20, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+    });
+    const word = $('#word');
+    word.innerHTML = word.textContent.split('').map(c => `<span>${c}</span>`).join('');
+    gsap.from($$('span', word), { yPercent: 100, opacity: 0, duration: 1.2, stagger: { each: .05, ease: 'power1.in' }, ease: 'expo.out', scrollTrigger: { trigger: word, start: 'top 92%', once: true } });
+  }
+
+  /* spotlight nav pill */
+  const pill = $('#navPill');
+  if (fine) {
+    $$('#navLinks a').forEach(a => a.addEventListener('pointerenter', () => { pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.parentElement.offsetLeft}px)`; pill.style.opacity = '1'; }));
+    $('#navLinks').addEventListener('pointerleave', () => { pill.style.opacity = '0'; });
+  }
+
+  /* cursor + magnetic buttons */
+  if (fine && !reduce) {
+    const cur = $('#cursor'); let mx = -100, my = -100, cx = -100, cy = -100;
+    addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; cur.classList.add('on'); }, { passive: true });
+    document.addEventListener('pointerleave', () => cur.classList.remove('on'));
+    const loop = () => { cx += (mx - cx) * .2; cy += (my - cy) * .2; cur.style.transform = `translate(${cx}px,${cy}px)`; requestAnimationFrame(loop); };
+    loop();
+    $$('a,button,[role=tab]').forEach(el => { el.addEventListener('pointerenter', () => cur.classList.add('hover')); el.addEventListener('pointerleave', () => cur.classList.remove('hover')); });
+    $$('.mag').forEach(el => {
+      el.addEventListener('pointermove', e => {
+        const r = el.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+        el.style.transition = 'transform 120ms linear'; el.style.transform = `translate(${x * .2}px,${y * .28}px)`;
+        el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+      el.addEventListener('pointerleave', () => { el.style.transition = 'transform 500ms cubic-bezier(.23,1,.32,1)'; el.style.transform = ''; });
+    });
+  }
+
+  /* hold to confirm: slow while deciding, fast on release */
+  const hold = $('#hold'), holdNote = $('#hold-note');
+  let ht = null;
+  const IDLE = 'Ações sensíveis pedem intenção. Segure por um segundo e meio.';
+  const hStart = () => {
+    if (hold.classList.contains('done') || ht) return;
+    hold.classList.add('holding');
+    ht = setTimeout(() => {
+      ht = null; hold.classList.remove('holding'); hold.classList.add('done');
+      $('.fill', hold).innerHTML = icon('i-check') + 'Outras sessões encerradas';
+      holdNote.textContent = 'Pronto. Aqui é só uma demonstração, nada foi alterado.';
+      toast('Sessões encerradas', 'Só esta sessão continua ativa');
+      setTimeout(() => { hold.classList.remove('done'); $('.fill', hold).innerHTML = icon('i-logout') + 'Segure para encerrar outras sessões'; holdNote.textContent = IDLE; }, 3600);
+    }, 1600);
+  };
+  const hCancel = () => { if (ht) clearTimeout(ht); ht = null; hold.classList.remove('holding'); };
+  hold.addEventListener('pointerdown', e => { if (hold.setPointerCapture) hold.setPointerCapture(e.pointerId); hStart(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => hold.addEventListener(ev, hCancel));
+  hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hStart(); } });
+  hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') hCancel(); });
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* form (preview only; nothing is sent) */
+  $('#form').addEventListener('submit', e => {
+    e.preventDefault();
+    const nome = $('#f-nome'), email = $('#f-email'), err = $('#f-email-err');
+    const nameOk = !!nome.value.trim(), emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
+    nome.setAttribute('aria-invalid', String(!nameOk)); email.setAttribute('aria-invalid', String(!emailOk));
+    err.textContent = emailOk ? '' : 'Informe um e-mail válido, como nome@clinica.com.br.';
+    if (!nameOk || !emailOk) { (nameOk ? email : nome).focus(); return; }
+    const btn = $('#f-btn'), lbl = $('#f-lbl');
+    lbl.style.filter = 'blur(2px)'; lbl.style.opacity = '0';
+    setTimeout(() => {
+      btn.classList.add('sent'); lbl.innerHTML = icon('i-check') + 'Pedido anotado nesta prévia'; lbl.style.filter = ''; lbl.style.opacity = '';
+      $('#f-note').textContent = 'Nada foi enviado: esta página ainda é uma prévia.';
+      toast('Pedido anotado', 'Prévia: nenhum dado foi enviado');
+    }, 200);
+  });
+})();
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+try {
+  const ctx = window.__clinic || {};
+  const stage = document.getElementById('stage');
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  const css = new CSS3DRenderer();
+  document.getElementById('css3d').appendChild(css.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c0cc, 0.6));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(-600, 1500, 1200); scene.add(key);
+  const cam = new THREE.PerspectiveCamera(28, 1, 10, 40000);
+
+  /* MacBook Neo, 13": 29.75 × 20.64 × 1.27 cm (Apple tech specs). 1 cm = 40 units.
+     Display 13.0" at 2408×1506 → 1120×700 units of glass. Keyboard colour follows the finish. */
+  const W = 1190, D = 826;
+  const FIN = {
+    silver: { body: '#D6D8DB', keys: '#F6F7F8', legend: '#4A4E55', rough: .36, metal: .9 },
+    blush:  { body: '#E8CCC7', keys: '#F7ECEA', legend: '#7C5D58', rough: .4, metal: .78 },
+    citrus: { body: '#DEDA86', keys: '#F4F2D6', legend: '#6A6631', rough: .4, metal: .74 },
+    indigo: { body: '#495672', keys: '#3D4863', legend: '#D9DFEC', rough: .38, metal: .82 },
+  };
+  const alu = new THREE.MeshPhysicalMaterial({ color: FIN.silver.body, metalness: .9, roughness: .36, clearcoat: .15, clearcoatRoughness: .5 });
+  const aluWell = new THREE.MeshStandardMaterial({ color: '#BFC2C6', metalness: .85, roughness: .5 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#05070A', metalness: .2, roughness: .08, clearcoat: 1 });
+  const keysM = new THREE.MeshStandardMaterial({ color: FIN.silver.keys, metalness: 0, roughness: .62 });
+  const padM = new THREE.MeshPhysicalMaterial({ color: FIN.silver.body, metalness: .25, roughness: .3, clearcoat: .7, clearcoatRoughness: .2 });
+  const hingeM = new THREE.MeshStandardMaterial({ color: '#2B2E33', metalness: .6, roughness: .45 });
+  const footM = new THREE.MeshStandardMaterial({ color: '#B9BDC2', roughness: .8 });
+
+  const rr = (w, h, r) => {
+    const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
+  };
+  const laptop = new THREE.Group(); scene.add(laptop);
+
+  /* base: 1.27 cm closed, so ~36 units of base + ~15 of lid. Rounded plan corners, softened edges. */
+  const baseG = new THREE.ExtrudeGeometry(rr(W, D, 58), { depth: 27, bevelEnabled: true, bevelThickness: 4.5, bevelSize: 4.5, bevelSegments: 6, curveSegments: 32 });
+  baseG.rotateX(-Math.PI / 2); baseG.translate(0, 4.5, 0);
+  laptop.add(new THREE.Mesh(baseG, alu));
+  const TOP = 36;
+  // front thumb scoop
+  const scoopG = new THREE.ExtrudeGeometry(rr(230, 16, 8), { depth: 3, bevelEnabled: false, curveSegments: 12 });
+  const scoop = new THREE.Mesh(scoopG, aluWell); scoop.position.set(0, TOP - 6, D / 2 + 4.2); laptop.add(scoop);
+  // feet
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(20, 22, 4, 24), footM); f.position.set(sx * (W / 2 - 90), -1.5, sz * (D / 2 - 80)); laptop.add(f);
+  });
+
+  /* keyboard: Magic Keyboard layout, 14.5 key units wide, 18 mm pitch, Touch ID top right */
+  const U = 72.5, GAP = 9.5, KH = 62, FH = 34;
+  const rows = [
+    { h: FH, keys: [[1.5, 'esc', 'bl'], ...Array.from({ length: 12 }, (_, i) => [1, 'F' + (i + 1), 'sm']), [1, 'TID', 'tid']] },
+    { h: KH, keys: [...'`1234567890-='.split('').map(c => [1, c]), [1.5, 'delete', 'br']] },
+    { h: KH, keys: [[1.5, 'tab', 'bl'], ...'QWERTYUIOP[]'.split('').map(c => [1, c]), [1, '\\']] },
+    { h: KH, keys: [[1.8, 'caps lock', 'bl'], ...'ASDFGHJKL;\''.split('').map(c => [1, c]), [1.7, 'return', 'br']] },
+    { h: KH, keys: [[2.3, 'shift', 'bl'], ...'ZXCVBNM,./'.split('').map(c => [1, c]), [2.2, 'shift', 'br']] },
+    { h: KH, keys: [[1, 'fn', 'bl'], [1, 'control', 'bl'], [1, 'option', 'bl'], [1.25, 'command', 'bl'], [5, ''], [1.25, 'command', 'br'], [1, 'option', 'br'], [1, '◀', 'half'], [1, '▲▼', 'updown'], [1, '▶', 'half']] },
+  ];
+  const KW = U * 14.5, KX0 = -KW / 2, KZ0 = -D / 2 + 104;
+  const rects = []; let z = KZ0;
+  rows.forEach(r => {
+    let x = KX0;
+    r.keys.forEach(([u, lab, kind]) => {
+      const w = u * U - GAP;
+      if (kind === 'updown') { const hh = (r.h - GAP / 2) / 2; rects.push({ x: x + w / 2, z: z + hh / 2, w, d: hh, lab: '▲' }, { x: x + w / 2, z: z + hh + GAP / 2 + hh / 2, w, d: hh, lab: '▼' }); }
+      else if (kind === 'half') { const hh = (r.h - GAP / 2) / 2; rects.push({ x: x + w / 2, z: z + r.h - hh / 2, w, d: hh, lab }); }
+      else rects.push({ x: x + w / 2, z: z + r.h / 2, w, d: r.h, lab, kind });
+      x += u * U;
+    });
+    z += r.h + GAP;
+  });
+  const KD = z - KZ0;
+  // shallow well the keys sit in
+  const well = new THREE.Mesh(new THREE.ShapeGeometry(rr(KW + 14, KD + 12, 14)), aluWell);
+  well.rotation.x = -Math.PI / 2; well.position.set(0, TOP + .3, KZ0 + KD / 2 - GAP / 2); laptop.add(well);
+  const keyGeo = new RoundedBoxGeometry(1, 1, 1, 3, .12);
+  const keys = new THREE.InstancedMesh(keyGeo, keysM, rects.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  rects.forEach((k, i) => { m4.compose(new THREE.Vector3(k.x, TOP + 2.6, k.z), q, new THREE.Vector3(k.w, 5, k.d)); keys.setMatrixAt(i, m4); });
+  laptop.add(keys);
+  // legends drawn once on a transparent canvas laid over the key tops
+  const lc = document.createElement('canvas'), S = 2;
+  lc.width = Math.round(KW * S); lc.height = Math.round(KD * S);
+  const legendTex = new THREE.CanvasTexture(lc); legendTex.colorSpace = THREE.SRGBColorSpace; legendTex.anisotropy = 8;
+  function drawLegends(color) {
+    const g = lc.getContext('2d'); g.clearRect(0, 0, lc.width, lc.height); g.fillStyle = color; g.strokeStyle = color; g.textBaseline = 'middle';
+    rects.forEach(k => {
+      const cx = (k.x - KX0) * S, cy = (k.z - KZ0) * S, w = k.w * S, h = k.d * S;
+      if (!k.lab) return;
+      if (k.lab === 'TID') { g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, Math.min(w, h) * .32, 0, Math.PI * 2); g.stroke(); return; }
+      if (k.kind === 'bl' || k.kind === 'br') { g.font = `500 ${18 * S / 2}px -apple-system,"Helvetica Neue",Arial`; g.textAlign = k.kind === 'bl' ? 'left' : 'right'; g.fillText(k.lab, k.kind === 'bl' ? cx - w / 2 + 10 * S / 2 : cx + w / 2 - 10 * S / 2, cy + h * .26); return; }
+      if (k.kind === 'sm') { g.font = `500 ${16 * S / 2}px -apple-system,"Helvetica Neue",Arial`; g.textAlign = 'center'; g.fillText(k.lab, cx, cy); return; }
+      g.font = `400 ${(k.lab.length > 1 ? 18 : 26) * S / 2}px -apple-system,"Helvetica Neue",Arial`; g.textAlign = 'center'; g.fillText(k.lab, cx, cy + 1);
+    });
+    legendTex.needsUpdate = true;
+  }
+  drawLegends(FIN.silver.legend);
+  const legends = new THREE.Mesh(new THREE.PlaneGeometry(KW, KD), new THREE.MeshBasicMaterial({ map: legendTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  legends.rotation.x = -Math.PI / 2; legends.position.set(0, TOP + 5.25, KZ0 + KD / 2); laptop.add(legends);
+  // large Force-Touch-style trackpad
+  const padTop = z + 28, padD = D / 2 - 32 - padTop;
+  const pad = new THREE.Mesh(new THREE.ShapeGeometry(rr(500, padD, 20)), padM);
+  pad.rotation.x = -Math.PI / 2; pad.position.set(0, TOP + .5, padTop + padD / 2); laptop.add(pad);
+  // hinge barrel
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 1010, 32), hingeM); hinge.rotation.z = Math.PI / 2; hinge.position.set(0, TOP - 4, -D / 2 + 8); laptop.add(hinge);
+
+  /* lid: thin aluminium shell, black glass, no notch, camera in the top bezel, rounded display corners */
+  const lid = new THREE.Group(); lid.position.set(0, TOP + 7, -D / 2 + 8); laptop.add(lid);
+  const LH = 808;
+  const lidG = new THREE.ExtrudeGeometry(rr(W - 2, LH, 52), { depth: 9, bevelEnabled: true, bevelThickness: 2.5, bevelSize: 2.5, bevelSegments: 4, curveSegments: 32 });
+  lidG.translate(0, LH / 2, -11.5); lid.add(new THREE.Mesh(lidG, alu));
+  const bz = new THREE.Mesh(new THREE.ShapeGeometry(rr(W - 20, LH - 18, 44)), glass); bz.position.set(0, LH / 2 + 2, .3); lid.add(bz);
+  const camDot = new THREE.Mesh(new THREE.CircleGeometry(4.5, 24), new THREE.MeshStandardMaterial({ color: '#141A24', roughness: .2 })); camDot.position.set(0, LH - 22, .6); lid.add(camDot);
+  const screenEl = ctx.screenEl || document.getElementById('screen');
+  const screenObj = new CSS3DObject(screenEl);
+  screenObj.position.set(0, 410, 1.1);
+  lid.add(screenObj);
+  document.getElementById('screenHost').innerHTML = '';
+
+  // soft contact shadow on the white page
+  const sc = document.createElement('canvas'); sc.width = sc.height = 256;
+  const sg = sc.getContext('2d'); const grd = sg.createRadialGradient(128, 128, 8, 128, 128, 128);
+  grd.addColorStop(0, 'rgba(20,24,40,.32)'); grd.addColorStop(.55, 'rgba(20,24,40,.10)'); grd.addColorStop(1, 'rgba(20,24,40,0)'); sg.fillStyle = grd; sg.fillRect(0, 0, 256, 256);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1700, 1150), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -4; laptop.add(shadow);
+
+  function setFinish(name) {
+    const f = FIN[name] || FIN.silver;
+    alu.color.set(f.body); alu.roughness = f.rough; alu.metalness = f.metal;
+    padM.color.set(f.body);
+    aluWell.color.set(new THREE.Color(f.body).multiplyScalar(.86));
+    keysM.color.set(f.keys);
+    drawLegends(f.legend);
+  }
+
+  /* pose → camera: the laptop yaws, the camera orbits in pitch and is offset so the laptop lands at (sx, sy) */
+  const target = { sx: 0, sy: -1.02, size: .5, yaw: 0, pitch: .78, lid: 1.52, fill: 0 };
+  screenEl.style.pointerEvents = 'auto';   // usable in the live scenes, where the page above lets clicks through
+  const sc3 = new THREE.Vector3(), fv = new THREE.Vector3();
+  const cur = { ...target };
+  let px = 0, py = 0, pxs = 0, pys = 0;
+  if (ctx.fine && !ctx.reduce) addEventListener('pointermove', e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; }, { passive: true });
+  const t0 = performance.now();
+  const focus = new THREE.Vector3(0, 330, -110), v = new THREE.Vector3(), up = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0);
+  const nrm = new THREE.Vector3(), toCam = new THREE.Vector3(), wq = new THREE.Quaternion();
+  // resize the canvas only for real size changes, never for the phone's address bar sliding during a scroll
+  let sw = 0, sh = 0;
+  function size() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w === sw && Math.abs(h - sh) < 160) return;
+    sw = w; sh = h;
+    renderer.setSize(w, h, false); css.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+  size(); new ResizeObserver(size).observe(stage);
+
+  let last = performance.now(), lastOp = -1;
+  function frame(now) {
+    const dt = Math.min(1, (now - last) / 1000); last = now;
+    const k = ctx.reduce ? 1 : 1 - Math.pow(1 - .07, dt * 60);
+    for (const key of ['sx', 'sy', 'size', 'yaw', 'pitch', 'lid', 'fill']) cur[key] += (target[key] - cur[key]) * k;
+    const kp = 1 - Math.pow(1 - .05, dt * 60); pxs += (px - pxs) * kp; pys += (py - pys) * kp;
+    // on load the laptop rises slowly from below the fold (2.4 s, ease-out)
+    const intro = ctx.reduce ? 1 : Math.min(1, (now - t0 - 500) / 2400);
+    const rise = (1 - Math.pow(1 - Math.max(0, intro), 3));
+    const fill = Math.min(1, Math.max(0, cur.fill));
+    lid.rotation.x = cur.lid;
+    laptop.rotation.y = cur.yaw + pxs * .14 * (1 - fill);   // hold still while the screen is being used
+    laptop.updateMatrixWorld(true);
+    const pitch = cur.pitch + pys * .05 * (1 - fill);
+    const vf = THREE.MathUtils.degToRad(cam.fov) / 2;
+    const wEff = (W * Math.abs(Math.cos(cur.yaw)) + D * Math.abs(Math.sin(cur.yaw))) * 1.1;
+    let dist = Math.max((wEff / cur.size) / 2 / (Math.tan(vf) * cam.aspect), 1000 / Math.min(.85, cur.size * 1.15) / 2 / Math.tan(vf));
+    let sx = cur.sx, sy = cur.sy - (1 - rise) * .7;
+    fv.copy(focus);
+    if (fill > 0.0005) {
+      // fill mode: frame the 1120×700 glass so it fills the view, below the fixed nav
+      screenObj.getWorldPosition(sc3);
+      const h = sh || stage.clientHeight;
+      const dFill = Math.max((1120 / .94) / 2 / (Math.tan(vf) * cam.aspect), (700 / Math.max(.45, (h - 150) / h)) / 2 / Math.tan(vf));
+      dist += (dFill - dist) * fill;
+      fv.lerp(sc3, fill);
+      sx *= (1 - fill); sy += ((-70 / h) - sy) * fill;
+    }
+    const halfH = dist * Math.tan(vf), halfW = halfH * cam.aspect;
+    up.set(0, Math.cos(pitch), -Math.sin(pitch));
+    v.copy(fv).addScaledVector(X, -sx * halfW).addScaledVector(up, -sy * halfH);
+    cam.position.set(v.x, v.y + Math.sin(pitch) * dist, v.z + Math.cos(pitch) * dist);
+    cam.up.copy(up); cam.lookAt(v); cam.updateMatrixWorld();
+    nrm.set(0, 0, 1).applyQuaternion(screenObj.getWorldQuaternion(wq));
+    screenObj.getWorldPosition(toCam); toCam.subVectors(cam.position, toCam).normalize();
+    const op = Math.round(Math.min(1, Math.max(0, nrm.dot(toCam) * 3.5)) * 50) / 50;
+    if (op !== lastOp) { screenEl.style.opacity = String(op); lastOp = op; }
+    renderer.render(scene, cam); css.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  const api = { setPose(p) { Object.assign(target, p); }, setFinish };
+  window.dispatchEvent(new CustomEvent('device-ready', { detail: api }));
+} catch (err) { console.warn('3D indisponível, usando o notebook em CSS.', err); window.dispatchEvent(new Event('device-failed')); }
+</script>
